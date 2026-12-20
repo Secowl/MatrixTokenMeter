@@ -158,16 +158,31 @@ sealed partial class DesktopMeter {
  MeterAccount account;
  Limits online;
  DateTime refreshed,nextCheck;
- bool fetching;
+ bool fetching,localView,refreshError;
+ bool ShowingLimits {get{return Remote&&!localView;}}
+ const string RemoteNote="Ліміти Codex для облікового запису ChatGPT. Сеанс активний до виходу з програми.";
+ const string LocalNote="Локальні журнали вибраного профілю Codex. Обліковий запис може відрізнятися.";
+ void ToggleView(){
+    if(!Remote||online==null)return;
+    localView=!localView;
+    AccountUI(localView?LocalNote:RemoteNote);
+    Get<Button>("SwitchView").Focus();
+ }
  bool Remote {get{return account!=null;}}
  void SetupLogin(){
+    Get<Button>("SwitchView").Click+=(s,e)=>ToggleView();
     Get<Button>("Login").Click+=(s,e)=>{if(Remote)Disconnect("");else Connect();};
  }
  void AccountUI(string message){
-    bool on=Remote;
+    bool on=ShowingLimits;
+    var toggle=Get<Button>("SwitchView");
+    toggle.Visibility=Remote&&online!=null?Visibility.Visible:Visibility.Collapsed;
+    toggle.Content=localView?"Ліміти ChatGPT":"Статистика Codex";
+    toggle.ToolTip=localView?"Повернутися до лімітів без повторного входу":"Переглянути токени, кеш і контекст локального профілю";
+    Get<Button>("Login").ToolTip=Remote?(online==null?"Скасувати вхід":"Завершити сеанс ChatGPT"):"Вхід через браузер. За потреби буде завантажено Codex від OpenAI (195 МіБ).";
     foreach(string name in new[]{"LocalTokens","LocalContext","TrayChoice","Profiles"})
         Get<FrameworkElement>(name).Visibility=on?Visibility.Collapsed:Visibility.Visible;
-    Get<Button>("Login").Content=!on?"Увійти через ChatGPT":online==null?"Скасувати вхід":"Від’єднатися";
+    Get<Button>("Login").Content=!Remote?"Увійти через ChatGPT":online==null?"Скасувати вхід":"Від’єднатися";
     Get<Button>("Reload").IsEnabled=!on||!fetching;
     Get<Button>("Reload").Content=on?"Ліміти":"Дані";
     Get<Button>("UpgradeNow").IsEnabled=!on||online!=null;
@@ -177,7 +192,7 @@ sealed partial class DesktopMeter {
     if(win.IsVisible)Popup(false);
  }
  void Disconnect(string message){
-    var old=account;account=null;online=null;fetching=false;
+    var old=account;account=null;online=null;fetching=false;localView=false;refreshError=false;
     if(old!=null)old.Dispose();
     AccountUI(message);Update(true);
  }
@@ -199,18 +214,18 @@ sealed partial class DesktopMeter {
  async void RefreshAccount(){
     if(fetching||!Remote||exiting)return;
     var client=account;fetching=true;
-    Get<Button>("Reload").IsEnabled=false;Write("Status","Оновлюю ліміти…");
+    if(ShowingLimits){Get<Button>("Reload").IsEnabled=false;Write("Status","Оновлюю ліміти…");}
     try{
         var result=await client.Read();
         if(account!=client||exiting)return;
-        bool first=online==null;online=result;refreshed=DateTime.Now;nextCheck=DateTime.UtcNow.AddMinutes(5);
+        bool first=online==null;refreshError=false;online=result;refreshed=DateTime.Now;nextCheck=DateTime.UtcNow.AddMinutes(5);
         fetching=false;
-        if(first)AccountUI("Сеанс активний до виходу з програми. Ліміти Codex можуть бути спільними з ChatGPT.");
-        else RenderOnline();
+        if(first)AccountUI(RemoteNote);
+        else if(ShowingLimits)RenderOnline();
     }catch(Exception){
         if(account!=client||exiting)return;
         if(online==null)Disconnect("Не вдалося отримати ліміти. Перевірте доступ до Codex і повторіть вхід.");
-        else{nextCheck=DateTime.UtcNow.AddMinutes(5);fetching=false;Write("Status","Дані за "+refreshed.ToString("HH:mm")+" · Не вдалося оновити. Натисніть «Ліміти» або увійдіть знову.");}
+        else{nextCheck=DateTime.UtcNow.AddMinutes(5);fetching=false;refreshError=true;if(ShowingLimits)RenderOnline();}
     }finally{if(account==client&&!exiting)Get<Button>("Reload").IsEnabled=true;}
  }
  void RenderOnline(){
@@ -221,6 +236,8 @@ sealed partial class DesktopMeter {
     Get<TextBlock>("Secondary").Visibility=b==null?Visibility.Collapsed:Visibility.Visible;
     if(b!=null)Write("Secondary",Span(b)+" · "+Percent(Left(b))+" · "+ResetText(b));
     Write("Status",online==null?"Локальні дані приховано":"Перевірено о "+refreshed.ToString("HH:mm:ss")+" · Оновлення кожні 5 хв");
+    if(refreshError)Write("Status","Дані за "+refreshed.ToString("HH:mm")+" · Оновлення не вдалося. Натисніть «Ліміти».");
+    if(fetching&&online!=null)Write("Status","Оновлюю ліміти…");
     PaintTray(q,-1);
  }
 }

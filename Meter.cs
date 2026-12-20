@@ -300,7 +300,7 @@ sealed partial class DesktopMeter {
        toggle.IsChecked=GetAuto();
     }catch{toggle.IsChecked=toggle.IsChecked!=true;Write("Status","Не вдалося змінити автозапуск. Перевірте права доступу.");}finally{syncing=false;}
  }
- void Mode(bool useContext){if(Remote)return;
+ void Mode(bool useContext){if(ShowingLimits)return;
     context=useContext;Highlight();
     if(!busy)Render();
     try{using(var k=Registry.CurrentUser.CreateSubKey(Prefs))k.SetValue("TrayContext",context?1:0);}
@@ -314,15 +314,15 @@ sealed partial class DesktopMeter {
     }
  }
  void PaintTray(int q,int c){menuQuota=q;menuSpace=c;if(menu!=null&&menu.IsVisible)SyncMenu();
-    bool context=this.context&&!Remote;int value=context?c:q;
+    bool context=this.context&&!ShowingLimits;int value=context?c:q;
     if(value!=painted||paintedContext!=context){
        D.Icon next=DigitIcon.Create(value,context),old=icon;tray.Icon=next;icon=next;
        if(old!=null)old.Dispose();painted=value;paintedContext=context;
     }
-    string text=Remote?"ChatGPT • Ліміт Codex "+Percent(q):"Codex • Ліміт "+Percent(q)+" • Контекст "+Percent(c);
+    string text=ShowingLimits?"ChatGPT • Ліміт Codex "+Percent(q):"Codex • Ліміт "+Percent(q)+" • Контекст "+Percent(c);
     if(tray.Text!=text)tray.Text=text;
  }
- void Render(){if(Remote){RenderOnline();return;}
+ void Render(){if(ShowingLimits){RenderOnline();return;}
     bool empty=data.Missing||data.latest==default(DateTime);
     var a=empty||data.limits==null?null:data.limits.primary;
     var b=empty||data.limits==null?null:data.limits.secondary;
@@ -345,20 +345,22 @@ sealed partial class DesktopMeter {
     Write("Status",data.Missing?"Папку сеансів Codex не знайдено":data.errors>0?"Частина даних недоступна. Оновіть ще раз.":empty?"Очікую на локальні дані Codex":"Запис "+data.latest.ToString("dd.MM HH:mm:ss")+(data.count==0?"":"   ·   Запитів сьогодні — "+N(data.count)));
     PaintTray(q,c);
  }
- async void Update(bool manual=false){if(Remote){if(manual||DateTime.UtcNow>=nextCheck)RefreshAccount();return;}
+ async void Update(bool manual=false){
+    if(Remote && (DateTime.UtcNow>=nextCheck || (ShowingLimits && manual)))RefreshAccount();
+    if(ShowingLimits)return;
     if(busy||exiting)return;busy=true;
     if(manual)Write("Status","Оновлюю дані…");
-    var target=data;try{await Task.Run(()=>target.Refresh());if(!Remote&&!exiting&&target==data){Render();if(manual&&!data.Missing&&data.errors==0&&data.latest!=default(DateTime))Write("Status","Перевірено о "+DateTime.Now.ToString("HH:mm:ss")+"   ·   Останній запис "+data.latest.ToString("HH:mm:ss"));}}
-    catch{if(!Remote&&!exiting){PaintTray(-1,-1);Write("Status","Не вдалося прочитати дані. Натисніть «Дані».");}}
+    var target=data;try{await Task.Run(()=>target.Refresh());if(!ShowingLimits&&!exiting&&target==data){Render();if(manual&&!data.Missing&&data.errors==0&&data.latest!=default(DateTime))Write("Status","Перевірено о "+DateTime.Now.ToString("HH:mm:ss")+"   ·   Останній запис "+data.latest.ToString("HH:mm:ss"));}}
+    catch{if(!ShowingLimits&&!exiting){PaintTray(-1,-1);Write("Status","Не вдалося прочитати дані. Натисніть «Дані».");}}
     finally{busy=false;if(target!=data&&!exiting)Update();}
  }
  Window menu;
  int menuQuota=-1,menuSpace=-1;
  T Item<T>(string name) where T:class{return menu.FindName(name) as T;}
- void SyncMenu(){if(menu!=null)Item<Button>("ModeSpace").IsEnabled=!Remote;
+ void SyncMenu(){if(menu!=null)Item<Button>("ModeSpace").IsEnabled=!ShowingLimits;
     if(menu==null)return;
     foreach(var name in new[]{"ModeQuota","ModeSpace"}){
-        bool selected=(name=="ModeSpace")==(!Remote&&context);
+        bool selected=(name=="ModeSpace")==(!ShowingLimits&&context);
         var button=Item<Button>(name);
         button.Background=selected?inactive:Brushes.Transparent;
         Item<FrameworkElement>(name+"Tick").Visibility=selected?Visibility.Visible:Visibility.Hidden;
@@ -445,7 +447,7 @@ sealed partial class DesktopMeter {
  void EditSource(bool show){
     Get<FrameworkElement>("Details").Visibility=show?Visibility.Collapsed:Visibility.Visible;
     Get<FrameworkElement>("Settings").Visibility=show?Visibility.Visible:Visibility.Collapsed;
-    Get<Button>("Profiles").Visibility=show?Visibility.Collapsed:Visibility.Visible;
+    Get<Button>("Profiles").Visibility=(show||ShowingLimits)?Visibility.Collapsed:Visibility.Visible;
     if(show){
         fromTray=false;
         Get<TextBox>("PathBox").Text=alternate;

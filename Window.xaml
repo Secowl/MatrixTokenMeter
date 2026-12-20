@@ -30,7 +30,7 @@
 <Button DockPanel.Dock="Right" Name="Profiles" Content="Основний" ToolTip="Профілі Codex та оновлення" Padding="8,4" FontSize="12" Margin="0,0,6,0"/><Border Background="{StaticResource accent}" Width="30" Height="30" CornerRadius="10"><Path Data="M0 13L5 5L10 10L16 0" Stroke="#2D1235" StrokeThickness="2.6" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
 <TextBlock Text="Codex" FontSize="20" FontWeight="Bold" Margin="9,0,12,0"/>
 <TextBlock Name="Model" FontSize="13" Foreground="#D7BEFF" Margin="0,0,8,0"/></DockPanel><StackPanel Name="Details">
-<Button Name="Login" Content="Увійти через ChatGPT" Background="#694269" Margin="0,0,0,5" Padding="8,7" ToolTip="Вхід через браузер до виходу із застосунку. Якщо потрібно, буде завантажено Codex від OpenAI (195 МіБ)."/>
+<DockPanel LastChildFill="True"><Button Name="SwitchView" DockPanel.Dock="Left" Visibility="Collapsed" Content="Статистика Codex" Margin="0,0,6,5" Background="#694269" Padding="12,7" MinWidth="194"/><Button Name="Login" Content="Увійти через ChatGPT" Background="#694269" Margin="0,0,0,5" Padding="8,7" ToolTip="Вхід через браузер до виходу із застосунку. Якщо потрібно, буде завантажено Codex від OpenAI (195 МіБ)."/></DockPanel>
 <TextBlock Name="AccountNote" FontSize="12" Foreground="{StaticResource dim}" TextWrapping="Wrap" Margin="4,0,4,6"/>
 <Border Name="LocalTokens" Style="{StaticResource Card}"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4C2545" Offset="0"/><GradientStop Color="#30213D" Offset="1"/></LinearGradientBrush></Border.Background>
 <StackPanel>
