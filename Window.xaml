@@ -30,7 +30,9 @@
 <Button DockPanel.Dock="Right" Name="Profiles" Content="Основний" ToolTip="Профілі Codex та оновлення" Padding="8,4" FontSize="12" Margin="0,0,6,0"/><Border Background="{StaticResource accent}" Width="30" Height="30" CornerRadius="10"><Path Data="M0 13L5 5L10 10L16 0" Stroke="#2D1235" StrokeThickness="2.6" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
 <TextBlock Text="Codex" FontSize="20" FontWeight="Bold" Margin="9,0,12,0"/>
 <TextBlock Name="Model" FontSize="13" Foreground="#D7BEFF" Margin="0,0,8,0"/></DockPanel><StackPanel Name="Details">
-<Border Style="{StaticResource Card}"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4C2545" Offset="0"/><GradientStop Color="#30213D" Offset="1"/></LinearGradientBrush></Border.Background>
+<Button Name="Login" Content="Увійти через ChatGPT" Background="#694269" Margin="0,0,0,5" Padding="8,7" ToolTip="Вхід через браузер до виходу із застосунку. Якщо потрібно, буде завантажено Codex від OpenAI (195 МіБ)."/>
+<TextBlock Name="AccountNote" FontSize="12" Foreground="{StaticResource dim}" TextWrapping="Wrap" Margin="4,0,4,6"/>
+<Border Name="LocalTokens" Style="{StaticResource Card}"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4C2545" Offset="0"/><GradientStop Color="#30213D" Offset="1"/></LinearGradientBrush></Border.Background>
 <StackPanel>
 <TextBlock Text="ОСТАННІЙ ДІАЛОГ  /  БЕЗ КЕШУ" FontSize="12" FontWeight="SemiBold" Foreground="#EACDE4"/>
 <TextBlock Name="Amount" Text="…" FontSize="34" FontWeight="Bold" Foreground="{StaticResource pink}" Margin="0,1,0,6"/>
@@ -38,7 +40,7 @@
 <Grid Height="24"><TextBlock Text="Вихідні токени" Foreground="{StaticResource dim}"/><TextBlock Name="Output" Text="—" Style="{StaticResource Num}"/></Grid>
 <Grid Height="24"><TextBlock Text="Кеш окремо" Foreground="{StaticResource dim}"/><TextBlock Name="Cache" Text="—" Style="{StaticResource Num}"/></Grid>
 </StackPanel></Border>
-<Border Style="{StaticResource Card}"><StackPanel>
+<Border Name="LocalContext" Style="{StaticResource Card}"><StackPanel>
 <Grid><TextBlock Text="Вільно контексту" FontWeight="SemiBold"/><TextBlock Name="Context" Style="{StaticResource Num}" Foreground="#D4B8FF" FontSize="17"/></Grid>
 <Border Height="6" CornerRadius="3" Background="#4B395A" Margin="0,9,0,7"><Border Name="ContextFill" Background="#C3A2FF" Width="0" HorizontalAlignment="Left" CornerRadius="3"/></Border>
 <Grid Height="24"><TextBlock Text="Зайнято / вікно" Foreground="{StaticResource dim}"/><TextBlock Name="WindowSize" Style="{StaticResource Num}"/></Grid>
@@ -48,9 +50,9 @@
 <Grid><TextBlock Name="LimitTitle" FontWeight="SemiBold" Text="Ліміт Codex"/><TextBlock Name="Remaining" Style="{StaticResource Num}" Foreground="{StaticResource pink}" FontSize="17"/></Grid>
 <Border Height="6" CornerRadius="3" Background="#4B395A" Margin="0,9,0,8"><Border Name="LimitFill" Background="{StaticResource accent}" Width="0" HorizontalAlignment="Left" CornerRadius="3"/></Border>
 <TextBlock Name="Reset" Foreground="{StaticResource dim}" Text="Читаю локальні дані…" FontSize="13" TextWrapping="Wrap"/>
-<TextBlock Name="Secondary" Foreground="#E1B8FC" Visibility="Collapsed" FontSize="13" Margin="0,5,0,0"/>
+<TextBlock TextWrapping="Wrap" Name="Secondary" Foreground="#E1B8FC" Visibility="Collapsed" FontSize="13" Margin="0,5,0,0"/>
 </StackPanel></Border>
-<Grid Margin="5,0,5,7"><TextBlock Text="У треї" Foreground="{StaticResource dim}"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Name="Quota" Content="Залишок ліміту" FontSize="13"/><Button Name="Space" Content="Контекст" Margin="5,0,0,0" FontSize="13"/></StackPanel></Grid>
+<Grid Name="TrayChoice" Margin="5,0,5,7"><TextBlock Text="У треї" Foreground="{StaticResource dim}"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Name="Quota" Content="Залишок ліміту" FontSize="13"/><Button Name="Space" Content="Контекст" Margin="5,0,0,0" FontSize="13"/></StackPanel></Grid>
 <DockPanel Margin="2,0,2,0"><Button Name="Exit" DockPanel.Dock="Right" Content="Вийти" Margin="5,0,0,0" FontSize="13"/><Button Name="Reload" DockPanel.Dock="Right" Content="Дані" ToolTip="Оновити показники (F5)" FontSize="13"/><CheckBox Name="Startup" Content="Запуск із Windows" FontSize="13" VerticalAlignment="Center" ToolTip="Запускати в треї під час входу у Windows"/></DockPanel>
 <DockPanel Margin="2,9,2,0"><Button Name="UpgradeNow" DockPanel.Dock="Right" Content="Оновити застосунок" Background="#644067" FontSize="12" Margin="6,0,0,0" ToolTip="Перевірити оновлення в Secowl/MatrixTokenMeter, установити нову версію та перезапустити застосунок"/><TextBlock Name="UpdateStatus" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource pink}"/></DockPanel><TextBlock Name="Status" Foreground="#C4AFCE" FontSize="12" Margin="5,8,5,0" TextWrapping="Wrap"/>
 </StackPanel><StackPanel Name="Settings" Visibility="Collapsed">

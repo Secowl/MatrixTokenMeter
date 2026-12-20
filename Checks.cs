@@ -10,6 +10,12 @@ class Checks{
     var data=new byte[]{1,2,3};string hash=Upgrade.Hash(data),sum=hash+"  MatrixTokenMeter.exe";
     if(!Upgrade.Verified(data,"sha256:"+hash,sum)||Upgrade.Verified(data,"sha256:"+hash,sum+"x")||Upgrade.Verified(new byte[]{4},"sha256:"+hash,sum))return 12;
     Console.WriteLine("Passed: version ordering, tag validation and SHA-256 checks.");
+    var sample=new System.Collections.Generic.Dictionary<string,object>{{"usedPercent",30},{"windowDurationMins",10080},{"resetsAt",1798321861L}};
+    var limit=MeterAccount.Window(sample);
+    if(limit.used_percent!=30||limit.window_minutes!=10080||limit.resets_at!=1798321861L||MeterAccount.Window(null)!=null)return 13;
+    sample["usedPercent"]=101;
+    try{MeterAccount.Window(sample);return 14;}catch(InvalidDataException){}
+    Console.WriteLine("Passed: ChatGPT limit parsing and out-of-range rejection.");
     var temp=Path.Combine(Path.GetTempPath(),"meter-"+Guid.NewGuid().ToString("N"));
     string a=Path.Combine(temp,"A","sessions"),b=Path.Combine(temp,"B","sessions");
     Directory.CreateDirectory(a);Directory.CreateDirectory(b);

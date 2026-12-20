@@ -165,13 +165,33 @@ static class DigitIcon{
     [DllImport("user32.dll")]static extern bool DestroyIcon(IntPtr h);
     const int Version=1;
     public static D.Bitmap Pixels(int value,int size,bool context){return Art(value,size,context,Version);}
+    // OpenAI Blossom geometry: Simple Icons v13.0.0, icons/openai.svg
+    const string Logo="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z";
     static void Petal(D.Graphics g,D.Color color,int size,int variant){
-        using(var brush=new D.SolidBrush(color))
-        using(var path=new GraphicsPath()){
-            int d=Math.Max(4,size/2);
-            path.AddArc(0,0,d,d,180,90);path.AddArc(size-d,0,d,d,270,90);
-            path.AddArc(size-d,size-d,d,d,0,90);path.AddArc(0,size-d,d,d,90,90);
-            path.CloseFigure();g.FillPath(brush,path);
+        var geometry=System.Windows.Media.Geometry.Parse(Logo).GetFlattenedPathGeometry(.015,ToleranceType.Absolute);
+        float scale=size/24f;
+        using(var fill=new D.SolidBrush(color))
+        using(var knot=new D.SolidBrush(D.Color.FromArgb(variant==0?100:variant==1?183:180,65,13,78))){
+            bool first=true;
+            foreach(var figure in geometry.Figures){
+                var points=new List<D.PointF>();
+                points.Add(new D.PointF((float)figure.StartPoint.X*scale,(float)figure.StartPoint.Y*scale));
+                foreach(var segment in figure.Segments){
+                    var poly=segment as PolyLineSegment;
+                    if(poly!=null)foreach(var pt in poly.Points)points.Add(new D.PointF((float)pt.X*scale,(float)pt.Y*scale));
+                    var line=segment as LineSegment;
+                    if(line!=null)points.Add(new D.PointF((float)line.Point.X*scale,(float)line.Point.Y*scale));
+                }
+                if(points.Count>2)g.FillPolygon(first?fill:knot,points.ToArray());
+                first=false;
+            }
+            using(var center=new GraphicsPath()){
+                center.AddEllipse(size*.075f,size*.138f,size*.85f,size*.724f);
+                using(var shade=new PathGradientBrush(center)){
+                    shade.CenterColor=color;shade.SurroundColors=new[]{D.Color.FromArgb(0,color)};
+                    shade.FocusScales=new D.PointF(.70f,.57f);g.FillPath(shade,center);
+                }
+            }
         }
     }
     public static D.Bitmap Art(int value,int size,bool context,int variant){
@@ -280,7 +300,7 @@ sealed partial class DesktopMeter {
        toggle.IsChecked=GetAuto();
     }catch{toggle.IsChecked=toggle.IsChecked!=true;Write("Status","Не вдалося змінити автозапуск. Перевірте права доступу.");}finally{syncing=false;}
  }
- void Mode(bool useContext){
+ void Mode(bool useContext){if(Remote)return;
     context=useContext;Highlight();
     if(!busy)Render();
     try{using(var k=Registry.CurrentUser.CreateSubKey(Prefs))k.SetValue("TrayContext",context?1:0);}
@@ -294,15 +314,15 @@ sealed partial class DesktopMeter {
     }
  }
  void PaintTray(int q,int c){menuQuota=q;menuSpace=c;if(menu!=null&&menu.IsVisible)SyncMenu();
-    int value=context?c:q;
+    bool context=this.context&&!Remote;int value=context?c:q;
     if(value!=painted||paintedContext!=context){
        D.Icon next=DigitIcon.Create(value,context),old=icon;tray.Icon=next;icon=next;
        if(old!=null)old.Dispose();painted=value;paintedContext=context;
     }
-    string text="Codex • Ліміт "+Percent(q)+" • Контекст "+Percent(c);
+    string text=Remote?"ChatGPT • Ліміт Codex "+Percent(q):"Codex • Ліміт "+Percent(q)+" • Контекст "+Percent(c);
     if(tray.Text!=text)tray.Text=text;
  }
- void Render(){
+ void Render(){if(Remote){RenderOnline();return;}
     bool empty=data.Missing||data.latest==default(DateTime);
     var a=empty||data.limits==null?null:data.limits.primary;
     var b=empty||data.limits==null?null:data.limits.secondary;
@@ -325,20 +345,20 @@ sealed partial class DesktopMeter {
     Write("Status",data.Missing?"Папку сеансів Codex не знайдено":data.errors>0?"Частина даних недоступна. Оновіть ще раз.":empty?"Очікую на локальні дані Codex":"Запис "+data.latest.ToString("dd.MM HH:mm:ss")+(data.count==0?"":"   ·   Запитів сьогодні — "+N(data.count)));
     PaintTray(q,c);
  }
- async void Update(bool manual=false){
+ async void Update(bool manual=false){if(Remote){if(manual||DateTime.UtcNow>=nextCheck)RefreshAccount();return;}
     if(busy||exiting)return;busy=true;
     if(manual)Write("Status","Оновлюю дані…");
-    var target=data;try{await Task.Run(()=>target.Refresh());if(!exiting&&target==data){Render();if(manual&&!data.Missing&&data.errors==0&&data.latest!=default(DateTime))Write("Status","Перевірено о "+DateTime.Now.ToString("HH:mm:ss")+"   ·   Останній запис "+data.latest.ToString("HH:mm:ss"));}}
-    catch{if(!exiting){PaintTray(-1,-1);Write("Status","Не вдалося прочитати дані. Натисніть «Дані».");}}
+    var target=data;try{await Task.Run(()=>target.Refresh());if(!Remote&&!exiting&&target==data){Render();if(manual&&!data.Missing&&data.errors==0&&data.latest!=default(DateTime))Write("Status","Перевірено о "+DateTime.Now.ToString("HH:mm:ss")+"   ·   Останній запис "+data.latest.ToString("HH:mm:ss"));}}
+    catch{if(!Remote&&!exiting){PaintTray(-1,-1);Write("Status","Не вдалося прочитати дані. Натисніть «Дані».");}}
     finally{busy=false;if(target!=data&&!exiting)Update();}
  }
  Window menu;
  int menuQuota=-1,menuSpace=-1;
  T Item<T>(string name) where T:class{return menu.FindName(name) as T;}
- void SyncMenu(){
+ void SyncMenu(){if(menu!=null)Item<Button>("ModeSpace").IsEnabled=!Remote;
     if(menu==null)return;
     foreach(var name in new[]{"ModeQuota","ModeSpace"}){
-        bool selected=(name=="ModeSpace")==context;
+        bool selected=(name=="ModeSpace")==(!Remote&&context);
         var button=Item<Button>(name);
         button.Background=selected?inactive:Brushes.Transparent;
         Item<FrameworkElement>(name+"Tick").Visibility=selected?Visibility.Visible:Visibility.Hidden;
@@ -402,7 +422,7 @@ sealed partial class DesktopMeter {
     win.Opacity=1;win.Activate();Update();
  }
  void Quit(){
-    if(exiting)return;exiting=true;if(checking!=null)checking.Cancel();timer.Stop();tray.Visible=false;tray.Dispose();if(icon!=null)icon.Dispose();Application.Current.Shutdown();
+    if(exiting)return;exiting=true;if(account!=null){account.Dispose();account=null;}if(checking!=null)checking.Cancel();timer.Stop();tray.Visible=false;tray.Dispose();if(icon!=null)icon.Dispose();Application.Current.Shutdown();
  }
 
  string alternate="";
@@ -490,7 +510,7 @@ sealed partial class DesktopMeter {
  DesktopMeter(){
     using(var s=typeof(DesktopMeter).Assembly.GetManifestResourceStream("Window.xaml"))win=(Window)System.Windows.Markup.XamlReader.Load(s);
     try{context=Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\"+Prefs,"TrayContext",0))==1;}catch{}
-    SetupProfiles();SetupUpgrade();Highlight();
+    SetupProfiles();SetupUpgrade();SetupLogin();Highlight();
     Get<Button>("Space").Click+=(s,e)=>Mode(true);
     Get<Button>("Quota").Click+=(s,e)=>Mode(false);
     Get<Button>("Reload").Click+=(s,e)=>Update(true);
@@ -512,7 +532,7 @@ sealed partial class DesktopMeter {
         if(!first){signal.Set();return 0;}
         var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
         var meter=new DesktopMeter();
-        var wait=System.Threading.ThreadPool.RegisterWaitForSingleObject(signal,(o,t)=>app.Dispatcher.BeginInvoke(new Action(()=>meter.Popup(false))),null,-1,false);
+        var wait=System.Threading.ThreadPool.RegisterWaitForSingleObject(signal,(o,t)=>app.Dispatcher.BeginInvoke(new Action(()=>{meter.EditSource(false);meter.Popup(false);})),null,-1,false);
         app.Startup+=(s,e)=>{if(args.Contains("--silent"))meter.Update();else meter.Popup(false);Upgrade.Started(args,meter.UpdateStatus);};
         app.SessionEnding+=(s,e)=>meter.Quit();
         app.Run();wait.Unregister(null);

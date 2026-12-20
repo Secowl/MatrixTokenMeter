@@ -11,7 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Reflection;
 
-[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 static class Upgrade {
     internal const string Repo="Secowl/MatrixTokenMeter", FileName="MatrixTokenMeter.exe";
     internal static readonly Version Current=Assembly.GetExecutingAssembly().GetName().Version;

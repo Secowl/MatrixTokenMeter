@@ -12,3 +12,5 @@
 !/.github/workflows/
 !/.github/workflows/release.yml
 !/Updater.cs
+
+!/Account.cs
