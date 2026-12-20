@@ -1,4 +1,4 @@
-# Matrix Token Meter
+﻿# Matrix Token Meter
 
 A Windows tray app that shows remaining Codex usage limits and token counts from local session logs. This is an independent project, unaffiliated with OpenAI.
 
@@ -22,12 +22,12 @@ Values reflect the most recent events available locally. Missing or stale logs c
 
 ## Updates
 
-Open the profile panel and click **Релизы ↗**. The official release page for this project is already configured. The button opens your browser. Downloads and installation are manual.
+Click **Обновить приложение** on the main screen to check for a newer stable release and install it. The meter restarts automatically and keeps your profile and startup preferences. Click **Отмена** to cancel during download. **Данные** only refreshes usage.
 
-Compare `Get-FileHash .\MatrixTokenMeter.exe -Algorithm SHA256` with the release's `SHA256SUMS.txt`. A checksum verifies the file contents and does not authenticate the publisher. Exit the app, keep a backup and replace the EXE in its original location. Restore the backup to roll back.
+Version 1.0.0 users need to download 1.1.0 once. Keep the EXE in a writable folder and run it without elevation. No scheduled requests are made. The updater contacts GitHub on demand and only installs releases from Secowl/MatrixTokenMeter. The editable link in the profile panel is for browsing only.
+
+The updater verifies the GitHub asset digest, SHA256SUMS.txt, assembly name and version. This protects against corruption but assumes you trust the repository and GitHub. The EXE is unsigned. The previous EXE stays beside the app with a unique .bak suffix. If startup fails, the app attempts to restore it. For manual rollback, exit the app and rename the desired backup to the original filename after moving the newer file aside.
 
 ## Build and release
 
-Run `.\build.cmd` in Windows PowerShell from the project root. It runs the checks and writes `out\MatrixTokenMeter.exe` and `out\SHA256SUMS.txt`.
-
-For future releases, push a version tag such as `v1.0.1` from a reviewed commit with the release workflow present. GitHub Actions needs permission to write release assets. Fork maintainers should change `RepoDefault` in `Meter.cs` before distributing their own builds.
+Run `.\build.cmd` in Windows PowerShell. This runs tests and writes `out\MatrixTokenMeter.exe` and `out\SHA256SUMS.txt`. To publish, increase AssemblyVersion in Updater.cs (use a zero fourth component) and commit the changes to main. The release workflow skips existing versions.

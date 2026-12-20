@@ -229,7 +229,7 @@ static class DigitIcon{
     }
 }
 
-sealed class DesktopMeter {
+sealed partial class DesktopMeter {
  const string Run=@"Software\Microsoft\Windows\CurrentVersion\Run",Name="MatrixTokenMeter",Prefs=@"Software\MatrixTokenMeter";
  readonly string exe=System.Reflection.Assembly.GetExecutingAssembly().Location;
  readonly Window win;
@@ -402,7 +402,7 @@ sealed class DesktopMeter {
     win.Opacity=1;win.Activate();Update();
  }
  void Quit(){
-    if(exiting)return;exiting=true;timer.Stop();tray.Visible=false;tray.Dispose();if(icon!=null)icon.Dispose();Application.Current.Shutdown();
+    if(exiting)return;exiting=true;if(checking!=null)checking.Cancel();timer.Stop();tray.Visible=false;tray.Dispose();if(icon!=null)icon.Dispose();Application.Current.Shutdown();
  }
 
  string alternate="";
@@ -490,7 +490,7 @@ sealed class DesktopMeter {
  DesktopMeter(){
     using(var s=typeof(DesktopMeter).Assembly.GetManifestResourceStream("Window.xaml"))win=(Window)System.Windows.Markup.XamlReader.Load(s);
     try{context=Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\"+Prefs,"TrayContext",0))==1;}catch{}
-    SetupProfiles();Highlight();
+    SetupProfiles();SetupUpgrade();Highlight();
     Get<Button>("Space").Click+=(s,e)=>Mode(true);
     Get<Button>("Quota").Click+=(s,e)=>Mode(false);
     Get<Button>("Reload").Click+=(s,e)=>Update(true);
@@ -513,9 +513,7 @@ sealed class DesktopMeter {
         var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
         var meter=new DesktopMeter();
         var wait=System.Threading.ThreadPool.RegisterWaitForSingleObject(signal,(o,t)=>app.Dispatcher.BeginInvoke(new Action(()=>meter.Popup(false))),null,-1,false);
-        app.Startup+=(s,e)=>{if(args.Contains("--silent"))meter.Update();else meter.Popup(false);};
+        app.Startup+=(s,e)=>{if(args.Contains("--silent"))meter.Update();else meter.Popup(false);Upgrade.Started(args,meter.UpdateStatus);};
         app.SessionEnding+=(s,e)=>meter.Quit();
-        app.Run();wait.Unregister(null);return 0;
-    }
- }
-}
+        app.Run();wait.Unregister(null);
+    } return Upgrade.Finish(); } }

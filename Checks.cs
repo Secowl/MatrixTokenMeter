@@ -1,8 +1,15 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Web.Script.Serialization;
 class Checks{
  static int Main(){
+    if(Upgrade.Parse("v1.10.0")<=Upgrade.Parse("v1.9.9"))return 10;
+    foreach(var tag in new[]{"../v1.0.0","v1.2.3-beta","1.0.0","v0.01.2","v1.0.0/evil"}){
+        try{Upgrade.Parse(tag);return 11;}catch(InvalidDataException){}
+    }
+    var data=new byte[]{1,2,3};string hash=Upgrade.Hash(data),sum=hash+"  MatrixTokenMeter.exe";
+    if(!Upgrade.Verified(data,"sha256:"+hash,sum)||Upgrade.Verified(data,"sha256:"+hash,sum+"x")||Upgrade.Verified(new byte[]{4},"sha256:"+hash,sum))return 12;
+    Console.WriteLine("Passed: version ordering, tag validation and SHA-256 checks.");
     var temp=Path.Combine(Path.GetTempPath(),"meter-"+Guid.NewGuid().ToString("N"));
     string a=Path.Combine(temp,"A","sessions"),b=Path.Combine(temp,"B","sessions");
     Directory.CreateDirectory(a);Directory.CreateDirectory(b);

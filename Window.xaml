@@ -51,8 +51,8 @@
 <TextBlock Name="Secondary" Foreground="#E1B8FC" Visibility="Collapsed" FontSize="13" Margin="0,5,0,0"/>
 </StackPanel></Border>
 <Grid Margin="5,0,5,7"><TextBlock Text="В трее" Foreground="{StaticResource dim}"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Name="Quota" Content="Остаток лимита" FontSize="13"/><Button Name="Space" Content="Контекст" Margin="5,0,0,0" FontSize="13"/></StackPanel></Grid>
-<DockPanel Margin="2,0,2,0"><Button Name="Exit" DockPanel.Dock="Right" Content="Выход" Margin="5,0,0,0" FontSize="13"/><Button Name="Reload" DockPanel.Dock="Right" Content="Обновить" FontSize="13"/><CheckBox Name="Startup" Content="Запуск с Windows" FontSize="13" VerticalAlignment="Center" ToolTip="При входе в Windows запускать в трее"/></DockPanel>
-<TextBlock Name="Status" Foreground="#C4AFCE" FontSize="12" Margin="5,8,5,0" TextWrapping="Wrap"/>
+<DockPanel Margin="2,0,2,0"><Button Name="Exit" DockPanel.Dock="Right" Content="Выход" Margin="5,0,0,0" FontSize="13"/><Button Name="Reload" DockPanel.Dock="Right" Content="Данные" ToolTip="Обновить показания (F5)" FontSize="13"/><CheckBox Name="Startup" Content="Запуск с Windows" FontSize="13" VerticalAlignment="Center" ToolTip="При входе в Windows запускать в трее"/></DockPanel>
+<DockPanel Margin="2,9,2,0"><Button Name="UpgradeNow" DockPanel.Dock="Right" Content="Обновить приложение" Background="#644067" FontSize="12" Margin="6,0,0,0" ToolTip="Проверить Secowl/MatrixTokenMeter, установить новую версию и перезапустить"/><TextBlock Name="UpdateStatus" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource pink}"/></DockPanel><TextBlock Name="Status" Foreground="#C4AFCE" FontSize="12" Margin="5,8,5,0" TextWrapping="Wrap"/>
 </StackPanel><StackPanel Name="Settings" Visibility="Collapsed">
 <TextBlock Text="Профили Codex" FontWeight="Bold" FontSize="20" Margin="6,3,0,9"/>
 <TextBlock Text="Каждому аккаунту нужна отдельная папка сессий. Если папка общая, расход аккаунтов суммируется." TextWrapping="Wrap" Foreground="{StaticResource dim}" Margin="6,0,5,12"/>
@@ -67,6 +67,6 @@
 <Button Name="Forget" Content="Забыть путь и вернуть основной" Background="Transparent" FontSize="12" ToolTip="Файлы останутся на месте" Margin="0,6,0,0"/>
 </StackPanel></Border>
 <TextBlock Name="ProfileMessage" TextWrapping="Wrap" Foreground="{StaticResource pink}" Margin="6,2,5,8"/>
-<TextBlock Text="Ссылка GitHub для обновлений необязательна. Ключи и пароли не нужны." TextWrapping="Wrap" FontSize="12" Margin="6,0,4,12" Foreground="{StaticResource dim}"/>
+<TextBlock Text="Этот адрес только для браузера. Установка доступна с главного экрана из Secowl/MatrixTokenMeter." TextWrapping="Wrap" FontSize="12" Margin="6,0,4,12" Foreground="{StaticResource dim}"/>
 <DockPanel Margin="0,3,0,7"><Button DockPanel.Dock="Right" Name="Releases" Content="Релизы ↗" FontSize="12" Margin="6,0,0,0" ToolTip="Открыть последнюю версию на GitHub в браузере"/><TextBox Name="Repository" Foreground="#FFF6FF" Background="#281F35" CaretBrush="Pink" Padding="6,4" VerticalContentAlignment="Center" BorderBrush="#705178" FontSize="12" AutomationProperties.Name="Репозиторий GitHub" ToolTip="Владелец/репозиторий или https://github.com/владелец/репозиторий"/></DockPanel><Button Name="CancelSource" Content="Назад без изменений"/>
 </StackPanel></StackPanel></Border></Window>

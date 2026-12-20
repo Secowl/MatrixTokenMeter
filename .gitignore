@@ -11,3 +11,4 @@
 !/.github/
 !/.github/workflows/
 !/.github/workflows/release.yml
+!/Updater.cs
