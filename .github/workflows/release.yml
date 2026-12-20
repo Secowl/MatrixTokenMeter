@@ -1,9 +1,12 @@
 name: Build Windows release
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: [Updater.cs]
+  workflow_dispatch:
 permissions:
   contents: write
+concurrency: matrix-token-meter-release
 jobs:
   release:
     runs-on: windows-2022
@@ -14,10 +17,18 @@ jobs:
       - name: Build and test
         shell: powershell
         run: .\build.cmd
-      - name: Publish tagged release
+      - name: Release a new version
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ($env:GITHUB_REF_NAME -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected vX.Y.Z' }
-          gh release create "$env:GITHUB_REF_NAME" ./out/MatrixTokenMeter.exe ./out/SHA256SUMS.txt --verify-tag --generate-notes
+          $v = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path ./out/MatrixTokenMeter.exe).Path).Version
+          if ($v.Revision -ne 0) { throw 'Use major.minor.patch.0' }
+          $tag = 'v' + $v.ToString(3)
+          $latest = gh release view --json tagName --jq .tagName
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check latest release' }
+          if ($v -le [version]($latest.TrimStart('v') + '.0')) {
+            Write-Host 'No version increase'
+            exit 0
+          }
+          gh release create $tag ./out/MatrixTokenMeter.exe ./out/SHA256SUMS.txt --target $env:GITHUB_SHA --title "Matrix Token Meter $tag" --generate-notes
