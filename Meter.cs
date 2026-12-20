@@ -451,7 +451,7 @@ sealed class DesktopMeter {
     SetSource(path,other);EditSource(false);Update(true);
  }
 
- const string RepoDefault="";
+ const string RepoDefault="Secowl/MatrixTokenMeter";
  static bool AllowedRepo(string repo){
     return !String.IsNullOrEmpty(repo)&&System.Text.RegularExpressions.Regex.IsMatch(repo,@"\A[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_][a-zA-Z0-9._-]{0,99}\z");
  }

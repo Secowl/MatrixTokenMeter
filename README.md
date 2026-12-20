@@ -1,31 +1,33 @@
 # Matrix Token Meter
 
-Независимый локальный счётчик для Codex на Windows 10/11 с .NET Framework 4.8. Это сторонний проект, не продукт OpenAI.
+A Windows tray app that shows remaining Codex usage limits and token counts from local session logs. This is an independent project, unaffiliated with OpenAI.
 
-## Запуск
+[Download MatrixTokenMeter.exe](https://github.com/Secowl/MatrixTokenMeter/releases/latest/download/MatrixTokenMeter.exe) · [Release notes and checksums](https://github.com/Secowl/MatrixTokenMeter/releases/latest)
 
-Скачайте MatrixTokenMeter.exe из Releases, положите в постоянную папку и запустите без прав администратора. Крестик сворачивает окно в трей. Выйти можно через меню значка. Автозапуск по желанию записывает путь к программе в HKCU. Для запуска в трее используйте --silent.
+## Get started
 
-## Профили
+1. Save the EXE in a permanent folder on Windows 10 or 11 with .NET Framework 4.8.
+2. Run it as a regular user. Click the tray icon to open the meter.
+3. If no data appears, use Codex to start a session or select a local sessions folder in the profile panel.
 
-По умолчанию считываются локальные журналы из CODEX_HOME\sessions или %USERPROFILE%\.codex\sessions. Нажмите «Основной», выберите «Обзор…» и укажите папку sessions другого профиля. Чтобы вернуться, нажмите «Использовать основной». «Забыть путь» удаляет привязку, файлы сохраняются.
+The interface is in Russian. Right-click the tray icon for the menu. Optional startup uses the current user's registry and launches the app with `--silent`.
 
-Для раздельного учёта используйте разные каталоги CODEX_HOME для разных аккаунтов. Вход производится в самом Codex. Смена папки в виджете не изменяет вход в Codex. При общей папке данные аккаунтов могут смешиваться. Сетевые пути и папки-ссылки не поддерживаются.
+## Profiles and privacy
 
-## Что видно приложению
+By default the meter reads `rollout-*.jsonl` in `CODEX_HOME\sessions` or `%USERPROFILE%\.codex\sessions`. For another account, use a separate Codex home and sign in through Codex. Click **Основной**, choose the other sessions folder, then apply the change. **Использовать основной** returns to the default source.
 
-Программа читает rollout-*.jsonl, включая строки с потенциально личным содержимым, и извлекает записи статистики. Файлы чатов могут содержать секреты. Не копируйте профили, папки сессий, скриншоты, настройки, токены авторизации и историю в репозиторий. Показания не вшиваются при сборке и не отправляются разработчику. Путь второго профиля, выбранный режим и адрес проекта хранятся локально в HKCU\Software\MatrixTokenMeter. В одной учётной записи Windows эти настройки общие.
+The meter processes local log lines to extract usage events. It does not need an API key or a copy of your credentials. Never share your session logs or authentication files. Preferences, including the selected folder and release repository, are stored under `HKCU\Software\MatrixTokenMeter`.
 
-Итог диалога складывается из входа без кэша и выхода. За день суммируются локальные запросы с доступными записями использования. Остатки лимитов и оценка контекста зависят от версии журналов. Старые или отсутствующие данные могут отличаться от текущего статуса Codex. Виджет не измеряет обычные чаты ChatGPT и не рассчитывает стоимость API.
+Values reflect the most recent events available locally. Missing or stale logs can make the display differ from Codex status. This is not a live account balance or an API billing report.
 
-## Обновление
+## Updates
 
-Нажмите кнопку профиля. Введите адрес своего доверенного проекта на github.com или оставьте адрес из сборки Releases. Нажмите «Релизы ↗». Откроется браузер. Сам счётчик обновления не скачивает и не запускает. Сверьте владельца, тег и SHA-256 файла с SHA256SUMS.txt. Для сверки в PowerShell выполните `Get-FileHash .\MatrixTokenMeter.exe -Algorithm SHA256`. Контрольная сумма не заменяет подпись издателя. Закройте программу через «Выход», сохраните предыдущую копию и замените EXE по тому же пути. Для отката верните предыдущий файл.
+Open the profile panel and click **Релизы ↗**. The official release page for this project is already configured. The button opens your browser. Downloads and installation are manual.
 
-## Разработка и публикация
+Compare `Get-FileHash .\MatrixTokenMeter.exe -Algorithm SHA256` with the release's `SHA256SUMS.txt`. A checksum verifies the file contents and does not authenticate the publisher. Exit the app, keep a backup and replace the EXE in its original location. Restore the backup to roll back.
 
-Из корня проекта выполните в Windows PowerShell `.\build.cmd`. Скрипт запускает проверки и создаёт out\MatrixTokenMeter.exe и out\SHA256SUMS.txt. В выпусках Actions репозиторий определяется автоматически.
+## Build and release
 
-Создайте пустой GitHub-репозиторий. При первом импорте добавьте только содержимое этого проекта, включая .github/workflows/release.yml. Проверьте git status перед отправкой. Включите защиту от публикации секретов, если она доступна. Для выпуска отправьте тег вида v1.0.0 из проверенного коммита. GitHub Actions собирает и публикует файлы по тегу, используя автоматически выданные права репозитория. Личные ключи не требуются. Ограничьте право создавать теги релизов. Реальная публикация требует включённых Actions и разрешения на запись в Releases.
+Run `.\build.cmd` in Windows PowerShell from the project root. It runs the checks and writes `out\MatrixTokenMeter.exe` and `out\SHA256SUMS.txt`.
 
-Отправить другу можно ссылку https://github.com/OWNER/REPO/releases/latest, заменив OWNER и REPO. Для закрытого репозитория предоставьте другу отдельный доступ.
+For future releases, push a version tag such as `v1.0.1` from a reviewed commit with the release workflow present. GitHub Actions needs permission to write release assets. Fork maintainers should change `RepoDefault` in `Meter.cs` before distributing their own builds.
