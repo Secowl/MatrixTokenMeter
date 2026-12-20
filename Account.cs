@@ -192,7 +192,8 @@ sealed partial class DesktopMeter {
     Write("AccountNote",message);
     if(menu!=null)Item<Button>("ModeSpace").IsEnabled=!on;
     if(on)RenderOnline();else Render();
-    if(win.IsVisible)Popup(false);
+    Get<ScrollViewer>("ContentScroll").ScrollToTop();
+    if(win.IsVisible){fromTray=false;Update();}
  }
  void Disconnect(string message){
     var old=account;account=null;online=null;fetching=false;localView=false;refreshError=false;

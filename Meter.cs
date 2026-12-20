@@ -409,19 +409,28 @@ sealed partial class DesktopMeter {
     menu.Opacity=1;menu.Activate();Update();
  }
 
+ void FitHeight(){
+    if(!win.IsVisible)return;
+    var hwnd=new WindowInteropHelper(win).Handle;
+    var area=F.Screen.FromHandle(hwnd).WorkingArea;
+    var scale=HwndSource.FromHwnd(hwnd).CompositionTarget.TransformFromDevice;
+    win.MaxHeight=Math.Max(160,Math.Floor((area.Bottom-4)*scale.M22-win.Top));
+ }
  void Popup(bool trayMode){if(menu!=null)menu.Hide();
     if(exiting)return;
     fromTray=trayMode;opened=DateTime.UtcNow;
     syncing=true;try{Get<CheckBox>("Startup").IsChecked=GetAuto();}catch{Get<CheckBox>("Startup").IsEnabled=false;}finally{syncing=false;}
+    if(win.IsVisible){win.Activate();Update();return;}
     var pt=F.Cursor.Position;var area=F.Screen.FromPoint(pt).WorkingArea;
     var h=new WindowInteropHelper(win).EnsureHandle();
     var matrix=HwndSource.FromHwnd(h).CompositionTarget.TransformFromDevice;
     win.Left=(area.Left+8)*matrix.M11;win.Top=(area.Top+8)*matrix.M22;
+    win.MaxHeight=Math.Max(160,Math.Floor((area.Height-12)*matrix.M22));
     win.Opacity=0;win.Show();win.UpdateLayout();
     matrix=HwndSource.FromHwnd(h).CompositionTarget.TransformFromDevice;
     win.Left=Math.Max((area.Left+5)*matrix.M11,Math.Min(pt.X*matrix.M11-win.ActualWidth/2,(area.Right-7)*matrix.M11-win.ActualWidth));
     win.Top=Math.Max((area.Top+5)*matrix.M22,Math.Min((pt.Y-8)*matrix.M22-win.ActualHeight,(area.Bottom-7)*matrix.M22-win.ActualHeight));
-    win.Opacity=1;win.Activate();Update();
+    FitHeight();win.Opacity=1;win.Activate();Update();
  }
  void Quit(){
     if(exiting)return;exiting=true;if(account!=null){account.Dispose();account=null;}if(checking!=null)checking.Cancel();timer.Stop();tray.Visible=false;tray.Dispose();if(icon!=null)icon.Dispose();Application.Current.Shutdown();
@@ -455,7 +464,7 @@ sealed partial class DesktopMeter {
         Write("ProfileMessage",custom?"Вибрано профіль 2":"Вибрано основний профіль");
         Get<TextBox>("PathBox").Focus();
     }
-    if(win.IsVisible)Popup(false);
+    Get<ScrollViewer>("ContentScroll").ScrollToTop();
  }
  void Commit(bool other,bool forget){
     string path=forget?"":Get<TextBox>("PathBox").Text.Trim().Trim('"').TrimEnd('\\','/').Replace('/','\\');
@@ -519,7 +528,7 @@ sealed partial class DesktopMeter {
     Get<Button>("Exit").Click+=(s,e)=>Quit();
     Get<Button>("HideMeter").Click+=(s,e)=>win.Hide();
     Get<CheckBox>("Startup").Checked+=(s,e)=>AutoChange();Get<CheckBox>("Startup").Unchecked+=(s,e)=>AutoChange();
-    Get<DockPanel>("Header").MouseLeftButtonDown+=(s,e)=>{if(e.ButtonState==System.Windows.Input.MouseButtonState.Pressed)win.DragMove();};
+    Get<DockPanel>("Header").MouseLeftButtonDown+=(s,e)=>{if(e.ButtonState==System.Windows.Input.MouseButtonState.Pressed){win.DragMove();FitHeight();}};
     win.PreviewKeyDown+=(s,e)=>{if(e.Key==System.Windows.Input.Key.Escape){if(Get<FrameworkElement>("Settings").IsVisible)EditSource(false);else win.Hide();}if(e.Key==System.Windows.Input.Key.F5)Update(true);};
     win.Deactivated+=(s,e)=>{if(fromTray&&(DateTime.UtcNow-opened).TotalMilliseconds>200)win.Hide();};
     win.Closing+=(s,e)=>{if(!exiting){e.Cancel=true;win.Hide();}};

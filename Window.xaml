@@ -24,12 +24,11 @@
 <Style x:Key="Card" TargetType="Border"><Setter Property="CornerRadius" Value="18"/><Setter Property="Padding" Value="16,12"/><Setter Property="Background" Value="#281F35"/><Setter Property="Margin" Value="0,0,0,9"/></Style>
 </Window.Resources>
 <Border CornerRadius="27" Background="#181220" BorderBrush="#66476F" BorderThickness="1" Padding="13,11,13,14">
-<StackPanel>
-<DockPanel Name="Header" Margin="6,0,3,11">
+<Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><DockPanel Name="Header" Margin="6,0,3,11">
 <Button DockPanel.Dock="Right" Name="HideMeter" Padding="0" Width="30" Height="30" ToolTip="Згорнути в трей (Esc)" AutomationProperties.Name="Згорнути"><Path Stroke="#F3DFFB" StrokeThickness="1.6" Data="M1 1L11 11M1 11L11 1"/></Button>
 <Button DockPanel.Dock="Right" Name="Profiles" Content="Основний" ToolTip="Профілі Codex та оновлення" Padding="8,4" FontSize="12" Margin="0,0,6,0"/><Border Background="{StaticResource accent}" Width="30" Height="30" CornerRadius="10"><Path Data="M0 13L5 5L10 10L16 0" Stroke="#2D1235" StrokeThickness="2.6" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
 <TextBlock Text="Codex" FontSize="20" FontWeight="Bold" Margin="9,0,12,0"/>
-<TextBlock Name="Model" FontSize="13" Foreground="#D7BEFF" Margin="0,0,8,0"/></DockPanel><StackPanel Name="Details">
+<TextBlock Name="Model" FontSize="13" Foreground="#D7BEFF" Margin="0,0,8,0"/></DockPanel><ScrollViewer Name="ContentScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"><StackPanel><StackPanel Name="Details">
 <DockPanel LastChildFill="True"><Button Name="SwitchView" DockPanel.Dock="Left" Visibility="Collapsed" Content="Статистика Codex" Margin="0,0,6,5" Background="#694269" Padding="12,7" MinWidth="194"/><Button Name="Login" Content="Увійти через ChatGPT" Background="#694269" Margin="0,0,0,5" Padding="8,7" ToolTip="Вхід через браузер до виходу із застосунку. Якщо потрібно, буде завантажено Codex від OpenAI (195 МіБ)."/></DockPanel>
 <TextBlock Name="AccountNote" FontSize="12" Foreground="{StaticResource dim}" TextWrapping="Wrap" Margin="4,0,4,6"/>
 <Border Name="LocalTokens" Style="{StaticResource Card}"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4C2545" Offset="0"/><GradientStop Color="#30213D" Offset="1"/></LinearGradientBrush></Border.Background>
@@ -71,4 +70,4 @@
 <TextBlock Name="ProfileMessage" TextWrapping="Wrap" Foreground="{StaticResource pink}" Margin="6,2,5,8"/>
 <TextBlock Text="Ця адреса лише для браузера. На головному екрані можна встановити оновлення із Secowl/MatrixTokenMeter." TextWrapping="Wrap" FontSize="12" Margin="6,0,4,12" Foreground="{StaticResource dim}"/>
 <DockPanel Margin="0,3,0,7"><Button DockPanel.Dock="Right" Name="Releases" Content="Випуски ↗" FontSize="12" Margin="6,0,0,0" ToolTip="Відкрити останній випуск на GitHub у браузері"/><TextBox Name="Repository" Foreground="#FFF6FF" Background="#281F35" CaretBrush="Pink" Padding="6,4" VerticalContentAlignment="Center" BorderBrush="#705178" FontSize="12" AutomationProperties.Name="Репозиторій GitHub" ToolTip="Власник/репозиторій або https://github.com/owner/repo"/></DockPanel><Button Name="CancelSource" Content="Назад без змін"/>
-</StackPanel></StackPanel></Border></Window>
+</StackPanel></StackPanel></ScrollViewer></Grid></Border></Window>
