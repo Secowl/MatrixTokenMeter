@@ -1,0 +1,521 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using System.Windows.Interop;
+using System.Windows.Media;
+using D=System.Drawing;
+using F=System.Windows.Forms;
+using System.Drawing.Drawing2D;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+
+using Microsoft.Win32;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+
+sealed class Usage {
+    public long input_tokens,cached_input_tokens,output_tokens,total_tokens;
+    public long NetInput { get{return Math.Max(0,input_tokens-Math.Max(0,cached_input_tokens));} }
+    public long Net {get{return NetInput+Math.Max(0,output_tokens);}}
+    public void Add(Usage s){input_tokens+=s.input_tokens;cached_input_tokens+=s.cached_input_tokens;output_tokens+=s.output_tokens;total_tokens+=s.total_tokens;}
+}
+sealed class Limit {public double used_percent;public long? window_minutes,resets_at;}
+sealed class Limits {public Limit primary,secondary; public string limit_id;}
+sealed class Info {public Usage total_token_usage,last_token_usage;public long? model_context_window;}
+sealed class Payload {public string type,model,response_id,thread_id;public Usage usage,turn_token_usage,thread_token_usage;public Limits rate_limits;public Info info;}
+sealed class Row {public string timestamp,type;public Payload payload;}
+sealed class Meter{
+    public Usage today=new Usage(),last=new Usage(),turn=new Usage(),thread=new Usage();
+    public Limits limits;
+    public DateTime latest,day,limitTime;
+    public string model="Codex";
+    public long context;
+    public int errors,count;
+    public bool Missing;
+    public string sourceFile;
+    public double Left {get{return context<=12000?0:Math.Round(Math.Max(0,context-12000-Math.Max(0,last.total_tokens-12000))*100.0/(context-12000),MidpointRounding.AwayFromZero);}}
+    DateTime modern;
+    readonly HashSet<string> review=new HashSet<string>();
+    readonly JavaScriptSerializer json=new JavaScriptSerializer();
+    readonly Dictionary<string,long> offsets=new Dictionary<string,long>(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> responses=new HashSet<string>();
+
+    internal static string DefaultFolder(){
+        var home=Environment.GetEnvironmentVariable("CODEX_HOME");
+        if(String.IsNullOrWhiteSpace(home))home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".codex");
+        return home.TrimEnd('\\','/')+@"\sessions";
+    }
+    public readonly string folder;
+    public Meter(string alternate=null){folder=alternate??DefaultFolder();}
+    internal static bool Safe(string path,bool exists){
+        try{
+            if(String.IsNullOrWhiteSpace(path)||path.Length<4||path[1]!=':'||path[2]!='\\'||path.IndexOf(':',2)>=0)return false;
+            if(!Path.GetFileName(path).Equals("sessions",StringComparison.OrdinalIgnoreCase))return false;
+            var full=Path.GetFullPath(path);
+            if(!String.Equals(full,path,StringComparison.OrdinalIgnoreCase))return false;
+            var drive=new DriveInfo(full.Substring(0,3));
+            if(drive.DriveType!=DriveType.Fixed&&drive.DriveType!=DriveType.Removable)return false;
+            string cur=full.Substring(0,3);
+            foreach(var name in full.Substring(3).Split('\\')){
+                if(name.Length==0||name.EndsWith(" ")||name.EndsWith("."))return false;
+                cur=Path.Combine(cur,name);
+                if(!Directory.Exists(cur))return !exists;
+                if((File.GetAttributes(cur)&FileAttributes.ReparsePoint)!=0)return false;
+            }
+            return true;
+        }catch{return false;}
+    }
+    IEnumerable<string> Paths(){
+        var queue=new Stack<string>();queue.Push(folder);
+        while(queue.Count>0){
+            var dir=queue.Pop();string[] files;
+            try{
+                if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)continue;
+                foreach(var child in Directory.GetDirectories(dir))if((File.GetAttributes(child)&FileAttributes.ReparsePoint)==0)queue.Push(child);
+                files=Directory.GetFiles(dir,"rollout-*.jsonl");
+            }catch{errors++;continue;}
+            foreach(string path in files){
+                if(!path.EndsWith(".jsonl",StringComparison.OrdinalIgnoreCase))continue;
+                bool ok=false;
+                try{ok=(File.GetAttributes(path)&FileAttributes.ReparsePoint)==0;}catch{errors++;}
+                if(ok)yield return path;
+            }
+        }
+    }
+
+    void Parse(string line,string source,long start){
+        if(line.Length>65536)return;
+        int i=line.IndexOf("\"type\":\"token_usage_record\"",StringComparison.Ordinal);
+        bool usage=i>0&&i<120;
+        if(!usage){
+            i=line.IndexOf("\"type\":\"event_msg\"",StringComparison.Ordinal);
+            if(i<0||i>120||line.IndexOf("\"type\":\"token_count\"",StringComparison.Ordinal)<0)return;
+        }
+        if(line.Contains("\"__type\""))return;
+        Row row=json.Deserialize<Row>(line);
+        DateTimeOffset when;
+        if(row==null||row.payload==null||!DateTimeOffset.TryParse(row.timestamp,CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out when))return;
+        DateTime time=when.LocalDateTime;var p=row.payload;
+        if(usage&&row.type=="token_usage_record"&&p.usage!=null){
+            if((p.model??"").IndexOf("auto-review",StringComparison.OrdinalIgnoreCase)>=0){review.Add(source);return;}
+            if(!String.IsNullOrEmpty(p.thread_id)&&!source.EndsWith(p.thread_id+".jsonl",StringComparison.OrdinalIgnoreCase))return;
+            if(time.Date==day&&responses.Add(String.IsNullOrEmpty(p.response_id)?source+"@"+start:p.response_id)){today.Add(p.usage);count++;}
+            if(time>=modern){
+                modern=time;model=p.model!=null&&System.Text.RegularExpressions.Regex.IsMatch(p.model,@"^(?:gpt|o[0-9]|codex)[a-zA-Z0-9._-]{0,48}$")?p.model:"Codex";turn=p.turn_token_usage??p.usage;
+                if(sourceFile!=source){context=0;limits=null;limitTime=default(DateTime);sourceFile=source;}
+                if(p.thread_token_usage!=null&&context==0){latest=time;thread=p.thread_token_usage;last=p.usage;}
+            }
+        }else if(row.type=="event_msg"&&p.type=="token_count"){
+            if(review.Contains(source)||(modern!=default(DateTime)&&sourceFile!=source))return;
+            if(time>=limitTime&&p.rate_limits!=null&&p.rate_limits.primary!=null&&(p.rate_limits.limit_id=="codex"||String.IsNullOrEmpty(p.rate_limits.limit_id))){limits=p.rate_limits;limitTime=time;}
+            if(p.info!=null&&(time>=latest||context==0)){
+                sourceFile=source;
+                latest=time;context=p.info.model_context_window.GetValueOrDefault();
+                if(p.info.total_token_usage!=null)thread=p.info.total_token_usage;
+                if(p.info.last_token_usage!=null)last=p.info.last_token_usage;
+            }
+        }
+    }
+    void Read(string path){
+        long start;
+        offsets.TryGetValue(path,out start);
+        using(var s=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+            if(start>s.Length)start=0;
+            if(start==s.Length)return;
+            s.Position=start;
+            long end=s.Length;
+            byte[] buffer=new byte[65536];int n;
+            using(var part=new MemoryStream()){
+                bool skip=false;
+                while(s.Position<end&&(n=s.Read(buffer,0,(int)Math.Min(end-s.Position,buffer.Length)))>0){
+                    for(int pos=0;pos<n;){
+                        int split=Array.IndexOf(buffer,(byte)10,pos,n-pos);
+                        int size=(split<0?n:split)-pos;
+                        if(part.Length+size>65536)skip=true;
+                        if(!skip)part.Write(buffer,pos,size);
+                        if(split<0)break;
+                        if(!skip)try{Parse(Encoding.UTF8.GetString(part.GetBuffer(),0,(int)part.Length),path,start);}catch{errors++;}
+                        part.SetLength(0);skip=false;pos=split+1;start=s.Position-n+pos;
+                    }
+                }
+                offsets[path]=start;
+            }
+        }
+    }
+    public void Refresh(){
+        errors=0;Missing=!Safe(folder,true);if(Missing){if(offsets.Count>0){offsets.Clear();responses.Clear();review.Clear();latest=modern=limitTime=day=default(DateTime);limits=null;sourceFile=null;}return;}
+        if(sourceFile!=null&&offsets.ContainsKey(sourceFile)&&(!File.Exists(sourceFile)||new FileInfo(sourceFile).Length<offsets[sourceFile])){offsets.Clear();responses.Clear();review.Clear();latest=modern=limitTime=day=default(DateTime);limits=null;sourceFile=null;model="Codex";thread=new Usage();last=new Usage();context=0;}
+        if(day!=DateTime.Today){day=DateTime.Today;today=new Usage();count=0;responses.Clear();offsets.Clear();}
+        try{
+            foreach(string path in Paths()){
+                try{var f=new FileInfo(path);long prev;if(f.LastWriteTime.Date<day&&modern!=default(DateTime)&&f.LastWriteTime<modern&&f.LastWriteTime<limitTime)continue;
+                    if(!offsets.TryGetValue(path,out prev)||f.Length!=prev)Read(path);
+                }catch{errors++;}
+            }
+        }catch{errors++;}
+    }
+}
+static class DigitIcon{
+    [DllImport("user32.dll")]static extern bool DestroyIcon(IntPtr h);
+    const int Version=1;
+    public static D.Bitmap Pixels(int value,int size,bool context){return Art(value,size,context,Version);}
+    static void Petal(D.Graphics g,D.Color color,int size,int variant){
+        using(var brush=new D.SolidBrush(color))
+        using(var path=new GraphicsPath()){
+            int d=Math.Max(4,size/2);
+            path.AddArc(0,0,d,d,180,90);path.AddArc(size-d,0,d,d,270,90);
+            path.AddArc(size-d,size-d,d,d,0,90);path.AddArc(0,size-d,d,d,90,90);
+            path.CloseFigure();g.FillPath(brush,path);
+        }
+    }
+    public static D.Bitmap Art(int value,int size,bool context,int variant){
+        var img=new D.Bitmap(size,size,D.Imaging.PixelFormat.Format32bppArgb);
+        var color=value<0?D.Color.FromArgb(219,201,232):value<=10?D.Color.FromArgb(255,180,139):context?D.Color.FromArgb(212,190,255):D.Color.FromArgb(255,172,218);
+        using(var g=D.Graphics.FromImage(img))
+        using(var ink=new D.SolidBrush(D.Color.FromArgb(17,7,23)))
+        using(var plate=new D.SolidBrush(color)){
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            g.PixelOffsetMode=PixelOffsetMode.Half;
+            g.PixelOffsetMode=PixelOffsetMode.Half;
+            Petal(g,color,size,variant);
+            int pad=Math.Max(2,(int)Math.Round(size*.165)),width=size-2*pad;
+            int top=Math.Max(2,(int)Math.Round(size*.245)),height=size-2*top;
+            if(value<0){g.FillRectangle(ink,size/4,(size-2)/2,size/2,2);return img;}
+            string s=value.ToString(CultureInfo.InvariantCulture);
+            int gap=s.Length==3?Math.Max(1,size/16):Math.Max(1,(int)Math.Round(size*.08));
+            int digit=s.Length==3?(width-2*gap+1)/3:s.Length==2?(width-gap)/2:size/2;
+            int first=s.Length==3?width-2*gap-2*digit:digit;
+            int left=s.Length==1?(size-digit)/2:pad;
+            g.PixelOffsetMode=PixelOffsetMode.Half;
+            g.SetClip(new D.Rectangle(pad,pad,width,width));
+            for(int i=0;i<s.Length;i++){
+                int w=i==0?first:digit;
+                using(var path=new GraphicsPath())
+                using(var font=new D.FontFamily(s[i]=='7'&&variant==2?"Calibri":"Tahoma")){
+                    path.AddString(s[i].ToString(),font,(int)D.FontStyle.Bold,128,new D.PointF(0,0),D.StringFormat.GenericTypographic);
+                    if(s[i]=='7'&&variant!=2){
+                        float thick=variant==1?34:31;
+                        path.Reset();
+                        path.AddLine(0,0,62,0);
+                        path.AddBezier(62,0,46,24,16,55,13,115);
+                        if(variant==1){path.Reset();path.AddBezier(0,8,21,0,43,3,63,4);path.AddBezier(63,4,61,31,15,53,18,115);}
+                        using(var pen=new D.Pen(D.Color.Black,thick)){pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;path.Widen(pen);}
+                    }
+                    var b=path.GetBounds();
+                    float bw=s[i]=='1'&&s.Length!=3?w*.75f:w;
+                    float bh=s.Length==3?height-1:height;
+                    using(var transform=new D.Drawing2D.Matrix(bw/b.Width,0,0,bh/b.Height,left+(w-bw)/2-b.X*bw/b.Width,(size-bh)/2-b.Y*bh/b.Height)){
+                        path.Transform(transform);
+                    }
+                    using(var edge=new D.Pen(color,size*.094f)){edge.LineJoin=LineJoin.Round;g.DrawPath(edge,path);}
+                    g.FillPath(ink,path);
+                }
+                left+=w+gap;
+            }
+        }
+        return img;
+    }
+    public static D.Icon Create(int value,bool context){
+        using(var img=Pixels(value,Math.Max(16,F.SystemInformation.SmallIconSize.Width),context)){
+            var handle=img.GetHicon();
+            try{return (D.Icon)D.Icon.FromHandle(handle).Clone();}finally{DestroyIcon(handle);}
+        }
+    }
+}
+
+sealed class DesktopMeter {
+ const string Run=@"Software\Microsoft\Windows\CurrentVersion\Run",Name="MatrixTokenMeter",Prefs=@"Software\MatrixTokenMeter";
+ readonly string exe=System.Reflection.Assembly.GetExecutingAssembly().Location;
+ readonly Window win;
+ readonly F.NotifyIcon tray=new F.NotifyIcon();
+ readonly DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
+ Meter data=new Meter();
+ bool syncing,context,busy,exiting,fromTray;
+ int painted=-2;bool paintedContext;
+ DateTime opened;
+ D.Icon icon;
+ readonly Brush active=(Brush)new BrushConverter().ConvertFromString("#FFACDB"),inactive=(Brush)new BrushConverter().ConvertFromString("#372942");
+ T Get<T>(string n)where T:class{return (T)win.FindName(n);}
+ void Write(string name,string value){Get<TextBlock>(name).Text=value;}
+ static string N(long n){return n.ToString("N0",CultureInfo.GetCultureInfo("ru-RU"));}
+ static string Span(Limit l){
+    var minutes=l.window_minutes.GetValueOrDefault();
+    if(minutes==10080)return "7 дней";
+    if(minutes<1)return "Codex";
+    return minutes%60==0?(minutes/60)+" ч":minutes+" мин";
+ }
+ static DateTime Next(Limit l){
+    long n=l==null?0:l.resets_at.GetValueOrDefault();
+    return n<=0||n>253402214400L?DateTime.MinValue:DateTimeOffset.FromUnixTimeSeconds(n).LocalDateTime;
+ }
+ static int Left(Limit l){
+    if(l==null||(Next(l)!=DateTime.MinValue&&Next(l)<=DateTime.Now))return -1;
+    return (int)Math.Round(Math.Min(100,Math.Max(0,100-l.used_percent)),MidpointRounding.AwayFromZero);
+ }
+ static string Percent(int n){return n<0?"—":n+"%";}
+ static string ResetText(Limit l){
+    DateTime t=Next(l);return t==DateTime.MinValue?"":t<=DateTime.Now?"Жду новых данных Codex":"Сброс "+t.ToString("dd.MM  HH:mm");
+ }
+ bool GetAuto(){
+    using(var k=Registry.CurrentUser.OpenSubKey(Run)){
+       string command=k==null?null:k.GetValue(Name) as string;
+       return String.Equals(command,"\""+exe+"\"",StringComparison.OrdinalIgnoreCase)||String.Equals(command,"\""+exe+"\" --silent",StringComparison.OrdinalIgnoreCase);
+    }
+ }
+ void AutoChange(){
+    if(syncing)return;
+    syncing=true;
+    var toggle=Get<CheckBox>("Startup");
+    try{
+       using(var k=Registry.CurrentUser.CreateSubKey(Run)){
+          if(toggle.IsChecked==true)k.SetValue(Name,"\""+exe+"\" --silent");
+          else if(GetAuto())k.DeleteValue(Name,false);
+       }
+       toggle.IsChecked=GetAuto();
+    }catch{toggle.IsChecked=toggle.IsChecked!=true;Write("Status","Не удалось изменить автозапуск. Проверьте права.");}finally{syncing=false;}
+ }
+ void Mode(bool useContext){
+    context=useContext;Highlight();
+    if(!busy)Render();
+    try{using(var k=Registry.CurrentUser.CreateSubKey(Prefs))k.SetValue("TrayContext",context?1:0);}
+    catch{Write("Status","Не удалось сохранить выбор для следующего запуска.");}
+ }
+ void Highlight(){
+    foreach(string n in new[]{"Quota","Space"}){
+       var button=Get<Button>(n);bool pick=(n=="Space")==context;
+       button.Background=pick?active:inactive;button.Foreground=pick?inactive:Brushes.White;
+       System.Windows.Automation.AutomationProperties.SetHelpText(button,pick?"Выбрано":"Показывать в трее");
+    }
+ }
+ void PaintTray(int q,int c){menuQuota=q;menuSpace=c;if(menu!=null&&menu.IsVisible)SyncMenu();
+    int value=context?c:q;
+    if(value!=painted||paintedContext!=context){
+       D.Icon next=DigitIcon.Create(value,context),old=icon;tray.Icon=next;icon=next;
+       if(old!=null)old.Dispose();painted=value;paintedContext=context;
+    }
+    string text="Codex • Лимит "+Percent(q)+" • Контекст "+Percent(c);
+    if(tray.Text!=text)tray.Text=text;
+ }
+ void Render(){
+    bool empty=data.Missing||data.latest==default(DateTime);
+    var a=empty||data.limits==null?null:data.limits.primary;
+    var b=empty||data.limits==null?null:data.limits.secondary;
+    if(b!=null&&b.window_minutes==10080){var tmp=a;a=b;b=tmp;}
+    int q=Left(a),c=empty||data.context<=12000?-1:(int)data.Left;
+    Write("Model",empty?"Локальные данные":data.model);
+    Write("Amount",empty?"—":N(data.thread.Net));
+    Write("Input",empty?"—":N(data.thread.NetInput));Write("Cache",empty?"—":N(data.thread.cached_input_tokens));
+    Write("Output",empty?"—":N(data.thread.output_tokens));
+    Write("Daily",empty||data.count==0?"—":N(data.today.Net));
+    Write("Context",Percent(c));Write("WindowSize",c<0?"—":N(data.last.total_tokens)+" / "+N(data.context));
+    Write("LimitTitle",a==null?"Лимит Codex":"Остаток лимита · "+Span(a));Write("Remaining",Percent(q));
+    Get<FrameworkElement>("LimitFill").Width=348*Math.Max(q,0)/100.0;
+    Get<FrameworkElement>("ContextFill").Width=348*Math.Max(c,0)/100.0;
+    string reset=a==null?"Нет данных о лимите":ResetText(a);
+    if(a!=null)reset+=(reset==""?"":"   ·   ")+"Данные "+data.limitTime.ToString("dd.MM HH:mm");
+    Write("Reset",empty?"Откройте Codex и отправьте сообщение. Данные появятся автоматически.":reset);
+    Get<TextBlock>("Secondary").Visibility=b==null?Visibility.Collapsed:Visibility.Visible;
+    if(b!=null)Write("Secondary",Span(b)+"   ·   осталось "+Percent(Left(b))+(ResetText(b)==""?"":"   ·   "+ResetText(b)));
+    Write("Status",data.Missing?"Не найдена папка сессий Codex":data.errors>0?"Часть данных недоступна. Повторите обновление.":empty?"Ожидаю локальные данные Codex":"Запись "+data.latest.ToString("dd.MM HH:mm:ss")+(data.count==0?"":"   ·   Запросов сегодня: "+N(data.count)));
+    PaintTray(q,c);
+ }
+ async void Update(bool manual=false){
+    if(busy||exiting)return;busy=true;
+    if(manual)Write("Status","Обновляю данные…");
+    var target=data;try{await Task.Run(()=>target.Refresh());if(!exiting&&target==data){Render();if(manual&&!data.Missing&&data.errors==0&&data.latest!=default(DateTime))Write("Status","Проверено в "+DateTime.Now.ToString("HH:mm:ss")+"   ·   Последняя запись "+data.latest.ToString("HH:mm:ss"));}}
+    catch{if(!exiting){PaintTray(-1,-1);Write("Status","Ошибка чтения данных. Нажмите «Обновить».");}}
+    finally{busy=false;if(target!=data&&!exiting)Update();}
+ }
+ Window menu;
+ int menuQuota=-1,menuSpace=-1;
+ T Item<T>(string name) where T:class{return menu.FindName(name) as T;}
+ void SyncMenu(){
+    if(menu==null)return;
+    foreach(var name in new[]{"ModeQuota","ModeSpace"}){
+        bool selected=(name=="ModeSpace")==context;
+        var button=Item<Button>(name);
+        button.Background=selected?inactive:Brushes.Transparent;
+        Item<FrameworkElement>(name+"Tick").Visibility=selected?Visibility.Visible:Visibility.Hidden;
+        var label=Percent(name=="ModeSpace"?menuSpace:menuQuota);
+        Item<TextBlock>(name+"Pct").Text=label;
+        System.Windows.Automation.AutomationProperties.SetHelpText(button,(selected?"Выбрано • ":"")+label);
+    }
+ }
+ void ShowMenu(){
+    if(exiting)return;
+    if(menu==null){
+        using(var stream=typeof(DesktopMeter).Assembly.GetManifestResourceStream("Menu.xaml"))menu=(Window)System.Windows.Markup.XamlReader.Load(stream);
+        Item<Button>("Launch").Click+=(s,e)=>{menu.Hide();Popup(false);};
+        Item<Button>("ModeQuota").Click+=(s,e)=>{menu.Hide();Mode(false);};
+        Item<Button>("ModeSpace").Click+=(s,e)=>{menu.Hide();Mode(true);};
+        Item<Button>("StopMeter").Click+=(s,e)=>{menu.Hide();Quit();};
+        menu.Deactivated+=(s,e)=>menu.Hide();
+        menu.Closing+=(s,e)=>{if(!exiting){e.Cancel=true;menu.Hide();}};
+        menu.PreviewKeyDown+=(s,e)=>{
+            if(e.Key==System.Windows.Input.Key.Escape){e.Handled=true;menu.Hide();return;}
+            string[] ids={"Launch","ModeQuota","ModeSpace","StopMeter"};
+            int index=Array.FindIndex(ids,n=>Item<Button>(n).IsKeyboardFocused);
+            switch(e.Key){
+              case System.Windows.Input.Key.Down:index=(index+1)%4;break;
+              case System.Windows.Input.Key.Up:index=index<0?3:(index+3)%4;break;
+              case System.Windows.Input.Key.Home:index=0;break;
+              case System.Windows.Input.Key.End:index=3;break;
+              default:return;
+            }
+            e.Handled=true;Item<Button>(ids[index]).Focus();
+        };
+    }
+    SyncMenu();
+    var pt=F.Cursor.Position;var area=F.Screen.FromPoint(pt).WorkingArea;
+    var handle=new WindowInteropHelper(menu).EnsureHandle();
+    var src=HwndSource.FromHwnd(handle);
+    var scale=src.CompositionTarget.TransformFromDevice;
+    menu.Opacity=0;
+    menu.Left=(area.Left+8)*scale.M11;menu.Top=(area.Top+8)*scale.M22;
+    menu.Show();menu.UpdateLayout();
+    scale=src.CompositionTarget.TransformFromDevice;
+    menu.Left=Math.Max((area.Left+6)*scale.M11,Math.Min(pt.X*scale.M11-menu.ActualWidth/2,(area.Right-6)*scale.M11-menu.ActualWidth));
+    double top=(pt.Y-8)*scale.M22-menu.ActualHeight;
+    if(top<area.Top*scale.M22)top=(pt.Y+8)*scale.M22;
+    menu.Top=Math.Max((area.Top+6)*scale.M22,Math.Min(top,(area.Bottom-6)*scale.M22-menu.ActualHeight));
+    menu.Opacity=1;menu.Activate();Update();
+ }
+
+ void Popup(bool trayMode){if(menu!=null)menu.Hide();
+    if(exiting)return;
+    fromTray=trayMode;opened=DateTime.UtcNow;
+    syncing=true;try{Get<CheckBox>("Startup").IsChecked=GetAuto();}catch{Get<CheckBox>("Startup").IsEnabled=false;}finally{syncing=false;}
+    var pt=F.Cursor.Position;var area=F.Screen.FromPoint(pt).WorkingArea;
+    var h=new WindowInteropHelper(win).EnsureHandle();
+    var matrix=HwndSource.FromHwnd(h).CompositionTarget.TransformFromDevice;
+    win.Left=(area.Left+8)*matrix.M11;win.Top=(area.Top+8)*matrix.M22;
+    win.Opacity=0;win.Show();win.UpdateLayout();
+    matrix=HwndSource.FromHwnd(h).CompositionTarget.TransformFromDevice;
+    win.Left=Math.Max((area.Left+5)*matrix.M11,Math.Min(pt.X*matrix.M11-win.ActualWidth/2,(area.Right-7)*matrix.M11-win.ActualWidth));
+    win.Top=Math.Max((area.Top+5)*matrix.M22,Math.Min((pt.Y-8)*matrix.M22-win.ActualHeight,(area.Bottom-7)*matrix.M22-win.ActualHeight));
+    win.Opacity=1;win.Activate();Update();
+ }
+ void Quit(){
+    if(exiting)return;exiting=true;timer.Stop();tray.Visible=false;tray.Dispose();if(icon!=null)icon.Dispose();Application.Current.Shutdown();
+ }
+
+ string alternate="";
+ bool custom;
+ void SetSource(string path,bool other){
+    alternate=path??"";custom=other;
+    data=new Meter(custom?alternate:null);
+    Get<Button>("Profiles").Content=custom?"Профиль 2":"Основной";
+    Write("Amount","—");Write("Model","Чтение…");Write("Remaining","—");
+    foreach(string field in new[]{"Input","Output","Cache","WindowSize","Context","Daily","Reset","Secondary"})Write(field,"—");
+    Get<FrameworkElement>("LimitFill").Width=0;Get<FrameworkElement>("ContextFill").Width=0;
+    PaintTray(-1,-1);
+ }
+ void ReadSource(){
+    string stored;
+    try{stored=Registry.GetValue(@"HKEY_CURRENT_USER\"+Prefs,"SessionFolder","") as string??"";}
+    catch{stored="!";}
+    SetSource(stored.TrimStart('!'),stored.StartsWith("!"));
+ }
+ void EditSource(bool show){
+    Get<FrameworkElement>("Details").Visibility=show?Visibility.Collapsed:Visibility.Visible;
+    Get<FrameworkElement>("Settings").Visibility=show?Visibility.Visible:Visibility.Collapsed;
+    Get<Button>("Profiles").Visibility=show?Visibility.Collapsed:Visibility.Visible;
+    if(show){
+        fromTray=false;
+        Get<TextBox>("PathBox").Text=alternate;
+        Write("DefaultFolder",Meter.DefaultFolder());
+        Write("ProfileMessage",custom?"Выбран профиль 2":"Выбран основной профиль");
+        Get<TextBox>("PathBox").Focus();
+    }
+    if(win.IsVisible)Popup(false);
+ }
+ void Commit(bool other,bool forget){
+    string path=forget?"":Get<TextBox>("PathBox").Text.Trim().Trim('"').TrimEnd('\\','/').Replace('/','\\');
+    if(!String.IsNullOrEmpty(path)&&!path.EndsWith(@"\sessions",StringComparison.OrdinalIgnoreCase))path+=@"\sessions";
+    if((other||(!String.IsNullOrEmpty(path)&&path!=alternate))&&!Meter.Safe(path,true)){
+       Write("ProfileMessage","Укажите локальную папку sessions или её родительскую папку. Сетевые пути и ссылки не поддерживаются.");return;
+    }
+    if(other&&String.Equals(path,Meter.DefaultFolder(),StringComparison.OrdinalIgnoreCase)){
+        Write("ProfileMessage","Это уже основной профиль. Выберите другую папку sessions.");return;
+    }
+    try{using(var key=Registry.CurrentUser.CreateSubKey(Prefs)){
+        if(path=="")key.DeleteValue("SessionFolder",false);
+        else key.SetValue("SessionFolder",(other?"!":"")+path,RegistryValueKind.String);
+    }}catch{Write("ProfileMessage","Не удалось сохранить выбор в профиле Windows.");return;}
+    SetSource(path,other);EditSource(false);Update(true);
+ }
+
+ const string RepoDefault="";
+ static bool AllowedRepo(string repo){
+    return !String.IsNullOrEmpty(repo)&&System.Text.RegularExpressions.Regex.IsMatch(repo,@"\A[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_][a-zA-Z0-9._-]{0,99}\z");
+ }
+ void OpenReleases(){
+    var box=Get<TextBox>("Repository");
+    string repo=box.Text.Trim().TrimEnd('/');
+    const string prefix="https://github.com/";
+    if(repo.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))repo=repo.Substring(prefix.Length);
+    if(!AllowedRepo(repo)){Write("ProfileMessage","Нужен адрес https://github.com/владелец/проект без параметров. Не вводите секреты.");return;}
+    try{
+       string url=prefix+repo+"/releases/latest";
+       System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url){UseShellExecute=true});
+       using(var key=Registry.CurrentUser.CreateSubKey(Prefs))key.SetValue("ReleasesRepo",repo);
+       box.Text=repo;Write("ProfileMessage","Ссылка передана браузеру. Перед загрузкой проверьте владельца проекта.");
+    }catch{Write("ProfileMessage","Не удалось открыть страницу или сохранить адрес.");}
+ }
+
+ void SetupProfiles(){
+    Get<Button>("Releases").Click+=(s,e)=>OpenReleases();
+    string repo=RepoDefault;
+    try{repo=Registry.GetValue(@"HKEY_CURRENT_USER\"+Prefs,"ReleasesRepo",RepoDefault) as string;}catch{}
+    Get<TextBox>("Repository").Text=AllowedRepo(repo)?repo:RepoDefault;
+    ReadSource();
+    Get<Button>("Profiles").Click+=(s,e)=>EditSource(true);
+    Get<Button>("CancelSource").Click+=(s,e)=>EditSource(false);
+    Get<Button>("DefaultSource").Click+=(s,e)=>{Get<TextBox>("PathBox").Text=alternate;Commit(false,false);};
+    Get<Button>("OtherSource").Click+=(s,e)=>Commit(true,false);
+    Get<Button>("Forget").Click+=(s,e)=>Commit(false,true);
+    Get<Button>("Browse").Click+=(s,e)=>{
+        using(var f=new F.FolderBrowserDialog{Description="Папка sessions второго профиля Codex",ShowNewFolderButton=false}){
+            if(f.ShowDialog()==F.DialogResult.OK)Get<TextBox>("PathBox").Text=f.SelectedPath;
+        }
+    };
+ }
+
+ DesktopMeter(){
+    using(var s=typeof(DesktopMeter).Assembly.GetManifestResourceStream("Window.xaml"))win=(Window)System.Windows.Markup.XamlReader.Load(s);
+    try{context=Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\"+Prefs,"TrayContext",0))==1;}catch{}
+    SetupProfiles();Highlight();
+    Get<Button>("Space").Click+=(s,e)=>Mode(true);
+    Get<Button>("Quota").Click+=(s,e)=>Mode(false);
+    Get<Button>("Reload").Click+=(s,e)=>Update(true);
+    Get<Button>("Exit").Click+=(s,e)=>Quit();
+    Get<Button>("HideMeter").Click+=(s,e)=>win.Hide();
+    Get<CheckBox>("Startup").Checked+=(s,e)=>AutoChange();Get<CheckBox>("Startup").Unchecked+=(s,e)=>AutoChange();
+    Get<DockPanel>("Header").MouseLeftButtonDown+=(s,e)=>{if(e.ButtonState==System.Windows.Input.MouseButtonState.Pressed)win.DragMove();};
+    win.PreviewKeyDown+=(s,e)=>{if(e.Key==System.Windows.Input.Key.Escape){if(Get<FrameworkElement>("Settings").IsVisible)EditSource(false);else win.Hide();}if(e.Key==System.Windows.Input.Key.F5)Update(true);};
+    win.Deactivated+=(s,e)=>{if(fromTray&&(DateTime.UtcNow-opened).TotalMilliseconds>200)win.Hide();};
+    win.Closing+=(s,e)=>{if(!exiting){e.Cancel=true;win.Hide();}};
+    tray.MouseClick+=(s,e)=>{if(e.Button==F.MouseButtons.Right)ShowMenu();else if(e.Button==F.MouseButtons.Left){if(win.IsVisible)win.Hide();else Popup(true);}};
+    PaintTray(-1,-1);tray.Visible=true;
+    timer.Tick+=(s,e)=>Update();timer.Start();
+ }
+ [STAThread]static int Main(string[] args){
+    bool first;
+    using(var mutex=new System.Threading.Mutex(true,@"Local\MatrixTokenMeter",out first))
+    using(var signal=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,@"Local\MatrixTokenMeterShow")){
+        if(!first){signal.Set();return 0;}
+        var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+        var meter=new DesktopMeter();
+        var wait=System.Threading.ThreadPool.RegisterWaitForSingleObject(signal,(o,t)=>app.Dispatcher.BeginInvoke(new Action(()=>meter.Popup(false))),null,-1,false);
+        app.Startup+=(s,e)=>{if(args.Contains("--silent"))meter.Update();else meter.Popup(false);};
+        app.SessionEnding+=(s,e)=>meter.Quit();
+        app.Run();wait.Unregister(null);return 0;
+    }
+ }
+}

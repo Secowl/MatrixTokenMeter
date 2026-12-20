@@ -1,0 +1,28 @@
+using System;
+using System.IO;
+using System.Web.Script.Serialization;
+class Checks{
+ static int Main(){
+    var temp=Path.Combine(Path.GetTempPath(),"meter-"+Guid.NewGuid().ToString("N"));
+    string a=Path.Combine(temp,"A","sessions"),b=Path.Combine(temp,"B","sessions");
+    Directory.CreateDirectory(a);Directory.CreateDirectory(b);
+    var log=Path.Combine(a,"rollout-sample.jsonl");
+    try{
+        if(Meter.Safe(@"\\invalid\path\sessions",false)||Meter.Safe("sessions",true))return 1;
+        var test=new Meter(a);
+        test.Refresh();if(test.latest!=default(DateTime))return 2;
+        var evt=new {timestamp=DateTime.UtcNow.ToString("o"),type="event_msg",payload=new {type="token_count",info=new {model_context_window=258400,last_token_usage=new {total_tokens=134320},total_token_usage=new {input_tokens=1000,cached_input_tokens=200,output_tokens=40}}}};
+        File.WriteAllText(log,new JavaScriptSerializer().Serialize(evt)+"\n");
+        test.Refresh();test.Refresh();
+        if(test.thread.Net!=840||test.Left!=50||test.errors>0)return 3;
+        var other=new Meter(b);other.Refresh();
+        if(other.thread.Net!=0||other.latest!=default(DateTime))return 4;
+        File.Delete(log);test.Refresh();if(test.latest!=default(DateTime))return 5;
+        Console.WriteLine("Passed: local folder validation, counters, refresh, profile isolation, missing logs.");
+        return 0;
+    }finally{
+        if(File.Exists(log))File.Delete(log);
+        Directory.Delete(a);Directory.Delete(b);Directory.Delete(Path.GetDirectoryName(a));Directory.Delete(Path.GetDirectoryName(b));Directory.Delete(temp);
+    }
+ }
+}

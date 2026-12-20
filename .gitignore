@@ -1,0 +1,13 @@
+*
+!/.gitignore
+!/README.md
+!/Meter.cs
+!/Meter.ico
+!/Meter.manifest
+!/Window.xaml
+!/Menu.xaml
+!/Checks.cs
+!/build.cmd
+!/.github/
+!/.github/workflows/
+!/.github/workflows/release.yml
