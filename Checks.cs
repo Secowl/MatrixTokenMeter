@@ -10,6 +10,10 @@ class Checks{
     var data=new byte[]{1,2,3};string hash=Upgrade.Hash(data),sum=hash+"  MatrixTokenMeter.exe";
     if(!Upgrade.Verified(data,"sha256:"+hash,sum)||Upgrade.Verified(data,"sha256:"+hash,sum+"x")||Upgrade.Verified(new byte[]{4},"sha256:"+hash,sum))return 12;
     Console.WriteLine("Passed: version ordering, tag validation and SHA-256 checks.");
+    var serializer=new JavaScriptSerializer();
+    var login=serializer.Deserialize<System.Collections.Generic.Dictionary<string,object>>(serializer.Serialize(MeterAccount.LoginOptions()));
+    if(!Object.Equals(login["type"],"chatgpt")||!Object.Equals(login["useHostedLoginSuccessPage"],true)||!Object.Equals(login["appBrand"],"codex"))return 15;
+    Console.WriteLine("Passed: hosted login success page requested.");
     var sample=new System.Collections.Generic.Dictionary<string,object>{{"usedPercent",30},{"windowDurationMins",10080},{"resetsAt",1798321861L}};
     var limit=MeterAccount.Window(sample);
     if(limit.used_percent!=30||limit.window_minutes!=10080||limit.resets_at!=1798321861L||MeterAccount.Window(null)!=null)return 13;

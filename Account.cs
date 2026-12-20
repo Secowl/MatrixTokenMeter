@@ -132,9 +132,12 @@ sealed class MeterAccount : IDisposable {
  }
  static bool Official(Uri u){return u.Scheme=="https"&&u.IsDefaultPort&&u.UserInfo==""&&(u.Host=="auth.openai.com"||u.Host=="chatgpt.com"||u.Host=="auth0.openai.com");}
 
+ internal static object LoginOptions(){
+    return new {type="chatgpt",useHostedLoginSuccessPage=true,appBrand="codex"};
+ }
  internal async Task Login(){
     await Start();
-    var login=await Call(3,"account/login/start",new {type="chatgpt"});
+    var login=await Call(3,"account/login/start",LoginOptions());
     var url=new Uri((string)Val(login,"authUrl"));Require(Official(url));
     report("Підтвердьте вхід у браузері. На сторінці буде вказано Codex.");
     Process.Start(new ProcessStartInfo(url.AbsoluteUri){UseShellExecute=true});

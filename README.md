@@ -14,7 +14,7 @@ The interface is in Ukrainian. Right-click the tray icon for the menu. Optional 
 
 ## Sign in with ChatGPT
 
-Click **Увійти через ChatGPT** at the top of the main window. Complete the official Codex login in your browser and return to the meter. You do not need to start a coding session. The button changes to **Від’єднатися** once connected. Click **Ліміти** for a manual refresh. The meter refreshes every five minutes while connected.
+Click **Увійти через ChatGPT** at the top of the main window. Complete the official Codex login in your browser and return to the meter. The browser still uses a temporary loopback callback. The meter requests the hosted ChatGPT success page to avoid showing an ID token in the final URL. Codex may use a local success page when organization setup is required. Never share sign-in URLs. You do not need to start a coding session. The button changes to **Від’єднатися** once connected. Click **Ліміти** for a manual refresh. The meter refreshes every five minutes while connected.
 
 The online view shows the limits returned by Codex, including the reset times when available. Only plans with shared usage reflect a shared ChatGPT allowance. This does not expose individual ChatGPT conversations or an exact count of messages remaining. Click **Статистика Codex** to view token counts, cache, context and limits for the selected local profile without disconnecting. Its logs may belong to another account. **Ліміти ChatGPT** returns to the connected account. The tray reflects the active view. Online limits continue refreshing in the background.
 
