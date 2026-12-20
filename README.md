@@ -10,11 +10,11 @@ A Windows tray app that shows remaining Codex usage limits and token counts from
 2. Run it as a regular user. Click the tray icon to open the meter.
 3. If no data appears, use Codex to start a session or select a local sessions folder in the profile panel.
 
-The interface is in Russian. Right-click the tray icon for the menu. Optional startup uses the current user's registry and launches the app with `--silent`.
+The interface is in Ukrainian. Right-click the tray icon for the menu. Optional startup uses the current user's registry and launches the app with `--silent`.
 
 ## Profiles and privacy
 
-By default the meter reads `rollout-*.jsonl` in `CODEX_HOME\sessions` or `%USERPROFILE%\.codex\sessions`. For another account, use a separate Codex home and sign in through Codex. Click **Основной**, choose the other sessions folder, then apply the change. **Использовать основной** returns to the default source.
+By default the meter reads `rollout-*.jsonl` in `CODEX_HOME\sessions` or `%USERPROFILE%\.codex\sessions`. For another account, use a separate Codex home and sign in through Codex. Click **Основний**, choose the other sessions folder, then apply the change. **Використовувати основний** returns to the default source.
 
 The meter processes local log lines to extract usage events. It does not need an API key or a copy of your credentials. Never share your session logs or authentication files. Preferences, including the selected folder and release repository, are stored under `HKCU\Software\MatrixTokenMeter`.
 
@@ -22,9 +22,9 @@ Values reflect the most recent events available locally. Missing or stale logs c
 
 ## Updates
 
-Click **Обновить приложение** on the main screen to check for a newer stable release and install it. The meter restarts automatically and keeps your profile and startup preferences. Click **Отмена** to cancel during download. **Данные** only refreshes usage.
+Click **Оновити застосунок** on the main screen to check for a newer stable release and install it. The meter restarts automatically and keeps your profile and startup preferences. Click **Скасувати** to cancel during download. **Дані** only refreshes usage.
 
-Version 1.0.0 users need to download 1.1.0 once. Keep the EXE in a writable folder and run it without elevation. No scheduled requests are made. The updater contacts GitHub on demand and only installs releases from Secowl/MatrixTokenMeter. The editable link in the profile panel is for browsing only.
+Version 1.0.0 users need to download the latest EXE once. Keep the EXE in a writable folder and run it without elevation. No scheduled requests are made. The updater contacts GitHub on demand and only installs releases from Secowl/MatrixTokenMeter. The editable link in the profile panel is for browsing only.
 
 The updater verifies the GitHub asset digest, SHA256SUMS.txt, assembly name and version. This protects against corruption but assumes you trust the repository and GitHub. The EXE is unsigned. The previous EXE stays beside the app with a unique .bak suffix. If startup fails, the app attempts to restore it. For manual rollback, exit the app and rename the desired backup to the original filename after moving the newer file aside.
 

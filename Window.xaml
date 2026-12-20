@@ -1,4 +1,4 @@
-﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Codex • Токены" Width="408" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="Grayscale" FontFamily="Segoe UI" FontSize="14" Foreground="#FCF7FF">
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Codex • Токени" Width="408" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="Grayscale" FontFamily="Segoe UI" FontSize="14" Foreground="#FCF7FF">
 <Window.Resources>
 <SolidColorBrush x:Key="dim" Color="#CBBCD9"/>
 <SolidColorBrush x:Key="pink" Color="#FFACDB"/>
@@ -26,47 +26,47 @@
 <Border CornerRadius="27" Background="#181220" BorderBrush="#66476F" BorderThickness="1" Padding="13,11,13,14">
 <StackPanel>
 <DockPanel Name="Header" Margin="6,0,3,11">
-<Button DockPanel.Dock="Right" Name="HideMeter" Padding="0" Width="30" Height="30" ToolTip="Свернуть в трей (Esc)" AutomationProperties.Name="Свернуть"><Path Stroke="#F3DFFB" StrokeThickness="1.6" Data="M1 1L11 11M1 11L11 1"/></Button>
-<Button DockPanel.Dock="Right" Name="Profiles" Content="Основной" ToolTip="Профили Codex и обновления" Padding="8,4" FontSize="12" Margin="0,0,6,0"/><Border Background="{StaticResource accent}" Width="30" Height="30" CornerRadius="10"><Path Data="M0 13L5 5L10 10L16 0" Stroke="#2D1235" StrokeThickness="2.6" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<Button DockPanel.Dock="Right" Name="HideMeter" Padding="0" Width="30" Height="30" ToolTip="Згорнути в трей (Esc)" AutomationProperties.Name="Згорнути"><Path Stroke="#F3DFFB" StrokeThickness="1.6" Data="M1 1L11 11M1 11L11 1"/></Button>
+<Button DockPanel.Dock="Right" Name="Profiles" Content="Основний" ToolTip="Профілі Codex та оновлення" Padding="8,4" FontSize="12" Margin="0,0,6,0"/><Border Background="{StaticResource accent}" Width="30" Height="30" CornerRadius="10"><Path Data="M0 13L5 5L10 10L16 0" Stroke="#2D1235" StrokeThickness="2.6" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
 <TextBlock Text="Codex" FontSize="20" FontWeight="Bold" Margin="9,0,12,0"/>
 <TextBlock Name="Model" FontSize="13" Foreground="#D7BEFF" Margin="0,0,8,0"/></DockPanel><StackPanel Name="Details">
 <Border Style="{StaticResource Card}"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4C2545" Offset="0"/><GradientStop Color="#30213D" Offset="1"/></LinearGradientBrush></Border.Background>
 <StackPanel>
-<TextBlock Text="ПОСЛЕДНИЙ ДИАЛОГ  /  БЕЗ КЭША" FontSize="12" FontWeight="SemiBold" Foreground="#EACDE4"/>
+<TextBlock Text="ОСТАННІЙ ДІАЛОГ  /  БЕЗ КЕШУ" FontSize="12" FontWeight="SemiBold" Foreground="#EACDE4"/>
 <TextBlock Name="Amount" Text="…" FontSize="34" FontWeight="Bold" Foreground="{StaticResource pink}" Margin="0,1,0,6"/>
-<Grid Height="24"><TextBlock Text="Вход без кэша" Foreground="{StaticResource dim}"/><TextBlock Name="Input" Text="—" Style="{StaticResource Num}"/></Grid>
-<Grid Height="24"><TextBlock Text="Выходные токены" Foreground="{StaticResource dim}"/><TextBlock Name="Output" Text="—" Style="{StaticResource Num}"/></Grid>
-<Grid Height="24"><TextBlock Text="Кэш отдельно" Foreground="{StaticResource dim}"/><TextBlock Name="Cache" Text="—" Style="{StaticResource Num}"/></Grid>
+<Grid Height="24"><TextBlock Text="Вхідні без кешу" Foreground="{StaticResource dim}"/><TextBlock Name="Input" Text="—" Style="{StaticResource Num}"/></Grid>
+<Grid Height="24"><TextBlock Text="Вихідні токени" Foreground="{StaticResource dim}"/><TextBlock Name="Output" Text="—" Style="{StaticResource Num}"/></Grid>
+<Grid Height="24"><TextBlock Text="Кеш окремо" Foreground="{StaticResource dim}"/><TextBlock Name="Cache" Text="—" Style="{StaticResource Num}"/></Grid>
 </StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel>
-<Grid><TextBlock Text="Свободно контекста" FontWeight="SemiBold"/><TextBlock Name="Context" Style="{StaticResource Num}" Foreground="#D4B8FF" FontSize="17"/></Grid>
+<Grid><TextBlock Text="Вільно контексту" FontWeight="SemiBold"/><TextBlock Name="Context" Style="{StaticResource Num}" Foreground="#D4B8FF" FontSize="17"/></Grid>
 <Border Height="6" CornerRadius="3" Background="#4B395A" Margin="0,9,0,7"><Border Name="ContextFill" Background="#C3A2FF" Width="0" HorizontalAlignment="Left" CornerRadius="3"/></Border>
-<Grid Height="24"><TextBlock Text="Занято / окно" Foreground="{StaticResource dim}"/><TextBlock Name="WindowSize" Style="{StaticResource Num}"/></Grid>
-<Grid Height="24"><TextBlock Text="Сегодня без кэша" Foreground="{StaticResource dim}" ToolTip="Все локальные диалоги с данными по запросам"/><TextBlock Name="Daily" Style="{StaticResource Num}"/></Grid>
+<Grid Height="24"><TextBlock Text="Зайнято / вікно" Foreground="{StaticResource dim}"/><TextBlock Name="WindowSize" Style="{StaticResource Num}"/></Grid>
+<Grid Height="24"><TextBlock Text="Сьогодні без кешу" Foreground="{StaticResource dim}" ToolTip="Усі локальні діалоги з даними про запити"/><TextBlock Name="Daily" Style="{StaticResource Num}"/></Grid>
 </StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel>
-<Grid><TextBlock Name="LimitTitle" FontWeight="SemiBold" Text="Лимит Codex"/><TextBlock Name="Remaining" Style="{StaticResource Num}" Foreground="{StaticResource pink}" FontSize="17"/></Grid>
+<Grid><TextBlock Name="LimitTitle" FontWeight="SemiBold" Text="Ліміт Codex"/><TextBlock Name="Remaining" Style="{StaticResource Num}" Foreground="{StaticResource pink}" FontSize="17"/></Grid>
 <Border Height="6" CornerRadius="3" Background="#4B395A" Margin="0,9,0,8"><Border Name="LimitFill" Background="{StaticResource accent}" Width="0" HorizontalAlignment="Left" CornerRadius="3"/></Border>
-<TextBlock Name="Reset" Foreground="{StaticResource dim}" Text="Читаю локальные данные…" FontSize="13" TextWrapping="Wrap"/>
+<TextBlock Name="Reset" Foreground="{StaticResource dim}" Text="Читаю локальні дані…" FontSize="13" TextWrapping="Wrap"/>
 <TextBlock Name="Secondary" Foreground="#E1B8FC" Visibility="Collapsed" FontSize="13" Margin="0,5,0,0"/>
 </StackPanel></Border>
-<Grid Margin="5,0,5,7"><TextBlock Text="В трее" Foreground="{StaticResource dim}"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Name="Quota" Content="Остаток лимита" FontSize="13"/><Button Name="Space" Content="Контекст" Margin="5,0,0,0" FontSize="13"/></StackPanel></Grid>
-<DockPanel Margin="2,0,2,0"><Button Name="Exit" DockPanel.Dock="Right" Content="Выход" Margin="5,0,0,0" FontSize="13"/><Button Name="Reload" DockPanel.Dock="Right" Content="Данные" ToolTip="Обновить показания (F5)" FontSize="13"/><CheckBox Name="Startup" Content="Запуск с Windows" FontSize="13" VerticalAlignment="Center" ToolTip="При входе в Windows запускать в трее"/></DockPanel>
-<DockPanel Margin="2,9,2,0"><Button Name="UpgradeNow" DockPanel.Dock="Right" Content="Обновить приложение" Background="#644067" FontSize="12" Margin="6,0,0,0" ToolTip="Проверить Secowl/MatrixTokenMeter, установить новую версию и перезапустить"/><TextBlock Name="UpdateStatus" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource pink}"/></DockPanel><TextBlock Name="Status" Foreground="#C4AFCE" FontSize="12" Margin="5,8,5,0" TextWrapping="Wrap"/>
+<Grid Margin="5,0,5,7"><TextBlock Text="У треї" Foreground="{StaticResource dim}"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Name="Quota" Content="Залишок ліміту" FontSize="13"/><Button Name="Space" Content="Контекст" Margin="5,0,0,0" FontSize="13"/></StackPanel></Grid>
+<DockPanel Margin="2,0,2,0"><Button Name="Exit" DockPanel.Dock="Right" Content="Вийти" Margin="5,0,0,0" FontSize="13"/><Button Name="Reload" DockPanel.Dock="Right" Content="Дані" ToolTip="Оновити показники (F5)" FontSize="13"/><CheckBox Name="Startup" Content="Запуск із Windows" FontSize="13" VerticalAlignment="Center" ToolTip="Запускати в треї під час входу у Windows"/></DockPanel>
+<DockPanel Margin="2,9,2,0"><Button Name="UpgradeNow" DockPanel.Dock="Right" Content="Оновити застосунок" Background="#644067" FontSize="12" Margin="6,0,0,0" ToolTip="Перевірити оновлення в Secowl/MatrixTokenMeter, установити нову версію та перезапустити застосунок"/><TextBlock Name="UpdateStatus" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource pink}"/></DockPanel><TextBlock Name="Status" Foreground="#C4AFCE" FontSize="12" Margin="5,8,5,0" TextWrapping="Wrap"/>
 </StackPanel><StackPanel Name="Settings" Visibility="Collapsed">
-<TextBlock Text="Профили Codex" FontWeight="Bold" FontSize="20" Margin="6,3,0,9"/>
-<TextBlock Text="Каждому аккаунту нужна отдельная папка сессий. Если папка общая, расход аккаунтов суммируется." TextWrapping="Wrap" Foreground="{StaticResource dim}" Margin="6,0,5,12"/>
+<TextBlock Text="Профілі Codex" FontWeight="Bold" FontSize="20" Margin="6,3,0,9"/>
+<TextBlock Text="Кожному обліковому запису потрібна окрема папка сеансів. Якщо папка спільна, витрати токенів підсумовуються." TextWrapping="Wrap" Foreground="{StaticResource dim}" Margin="6,0,5,12"/>
 <Border Style="{StaticResource Card}"><StackPanel>
-<TextBlock Text="Основной профиль" FontWeight="SemiBold"/><TextBlock Name="DefaultFolder" Margin="0,4,0,10" Foreground="{StaticResource dim}" FontSize="12" TextWrapping="Wrap"/>
-<Button Name="DefaultSource" Content="Использовать основной"/>
+<TextBlock Text="Основний профіль" FontWeight="SemiBold"/><TextBlock Name="DefaultFolder" Margin="0,4,0,10" Foreground="{StaticResource dim}" FontSize="12" TextWrapping="Wrap"/>
+<Button Name="DefaultSource" Content="Використовувати основний"/>
 </StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel>
-<TextBlock Text="Профиль 2  ·  папка sessions" FontWeight="SemiBold"/>
-<TextBox Name="PathBox" Background="#181220" Foreground="White" CaretBrush="Pink" Padding="7" Margin="0,10,0,8" BorderBrush="#926397" FontSize="13" HorizontalScrollBarVisibility="Auto" MaxLength="1024" AutomationProperties.Name="Путь к профилю"/>
-<DockPanel><Button Name="Browse" Content="Обзор…" Margin="0,0,8,0"/><Button Name="OtherSource" Background="#68436B" Content="Использовать профиль 2"/></DockPanel>
-<Button Name="Forget" Content="Забыть путь и вернуть основной" Background="Transparent" FontSize="12" ToolTip="Файлы останутся на месте" Margin="0,6,0,0"/>
+<TextBlock Text="Профіль 2  ·  папка sessions" FontWeight="SemiBold"/>
+<TextBox Name="PathBox" Background="#181220" Foreground="White" CaretBrush="Pink" Padding="7" Margin="0,10,0,8" BorderBrush="#926397" FontSize="13" HorizontalScrollBarVisibility="Auto" MaxLength="1024" AutomationProperties.Name="Шлях до профілю"/>
+<DockPanel><Button Name="Browse" Content="Огляд…" Margin="0,0,8,0"/><Button Name="OtherSource" Background="#68436B" Content="Використовувати профіль 2"/></DockPanel>
+<Button Name="Forget" Content="Забути шлях і повернути основний профіль" Background="Transparent" FontSize="12" ToolTip="Файли залишаться на місці" Margin="0,6,0,0"/>
 </StackPanel></Border>
 <TextBlock Name="ProfileMessage" TextWrapping="Wrap" Foreground="{StaticResource pink}" Margin="6,2,5,8"/>
-<TextBlock Text="Этот адрес только для браузера. Установка доступна с главного экрана из Secowl/MatrixTokenMeter." TextWrapping="Wrap" FontSize="12" Margin="6,0,4,12" Foreground="{StaticResource dim}"/>
-<DockPanel Margin="0,3,0,7"><Button DockPanel.Dock="Right" Name="Releases" Content="Релизы ↗" FontSize="12" Margin="6,0,0,0" ToolTip="Открыть последнюю версию на GitHub в браузере"/><TextBox Name="Repository" Foreground="#FFF6FF" Background="#281F35" CaretBrush="Pink" Padding="6,4" VerticalContentAlignment="Center" BorderBrush="#705178" FontSize="12" AutomationProperties.Name="Репозиторий GitHub" ToolTip="Владелец/репозиторий или https://github.com/владелец/репозиторий"/></DockPanel><Button Name="CancelSource" Content="Назад без изменений"/>
+<TextBlock Text="Ця адреса лише для браузера. На головному екрані можна встановити оновлення із Secowl/MatrixTokenMeter." TextWrapping="Wrap" FontSize="12" Margin="6,0,4,12" Foreground="{StaticResource dim}"/>
+<DockPanel Margin="0,3,0,7"><Button DockPanel.Dock="Right" Name="Releases" Content="Випуски ↗" FontSize="12" Margin="6,0,0,0" ToolTip="Відкрити останній випуск на GitHub у браузері"/><TextBox Name="Repository" Foreground="#FFF6FF" Background="#281F35" CaretBrush="Pink" Padding="6,4" VerticalContentAlignment="Center" BorderBrush="#705178" FontSize="12" AutomationProperties.Name="Репозиторій GitHub" ToolTip="Власник/репозиторій або https://github.com/owner/repo"/></DockPanel><Button Name="CancelSource" Content="Назад без змін"/>
 </StackPanel></StackPanel></Border></Window>

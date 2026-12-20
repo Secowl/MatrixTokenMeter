@@ -243,12 +243,12 @@ sealed partial class DesktopMeter {
  readonly Brush active=(Brush)new BrushConverter().ConvertFromString("#FFACDB"),inactive=(Brush)new BrushConverter().ConvertFromString("#372942");
  T Get<T>(string n)where T:class{return (T)win.FindName(n);}
  void Write(string name,string value){Get<TextBlock>(name).Text=value;}
- static string N(long n){return n.ToString("N0",CultureInfo.GetCultureInfo("ru-RU"));}
+ static string N(long n){return n.ToString("N0",CultureInfo.GetCultureInfo("uk-UA"));}
  static string Span(Limit l){
     var minutes=l.window_minutes.GetValueOrDefault();
-    if(minutes==10080)return "7 дней";
+    if(minutes==10080)return "7 днів";
     if(minutes<1)return "Codex";
-    return minutes%60==0?(minutes/60)+" ч":minutes+" мин";
+    return minutes%60==0?(minutes/60)+" год":minutes+" хв";
  }
  static DateTime Next(Limit l){
     long n=l==null?0:l.resets_at.GetValueOrDefault();
@@ -260,7 +260,7 @@ sealed partial class DesktopMeter {
  }
  static string Percent(int n){return n<0?"—":n+"%";}
  static string ResetText(Limit l){
-    DateTime t=Next(l);return t==DateTime.MinValue?"":t<=DateTime.Now?"Жду новых данных Codex":"Сброс "+t.ToString("dd.MM  HH:mm");
+    DateTime t=Next(l);return t==DateTime.MinValue?"":t<=DateTime.Now?"Очікую на нові дані Codex":"Ліміт оновиться "+t.ToString("dd.MM  HH:mm");
  }
  bool GetAuto(){
     using(var k=Registry.CurrentUser.OpenSubKey(Run)){
@@ -278,19 +278,19 @@ sealed partial class DesktopMeter {
           else if(GetAuto())k.DeleteValue(Name,false);
        }
        toggle.IsChecked=GetAuto();
-    }catch{toggle.IsChecked=toggle.IsChecked!=true;Write("Status","Не удалось изменить автозапуск. Проверьте права.");}finally{syncing=false;}
+    }catch{toggle.IsChecked=toggle.IsChecked!=true;Write("Status","Не вдалося змінити автозапуск. Перевірте права доступу.");}finally{syncing=false;}
  }
  void Mode(bool useContext){
     context=useContext;Highlight();
     if(!busy)Render();
     try{using(var k=Registry.CurrentUser.CreateSubKey(Prefs))k.SetValue("TrayContext",context?1:0);}
-    catch{Write("Status","Не удалось сохранить выбор для следующего запуска.");}
+    catch{Write("Status","Не вдалося зберегти вибір для наступного запуску.");}
  }
  void Highlight(){
     foreach(string n in new[]{"Quota","Space"}){
        var button=Get<Button>(n);bool pick=(n=="Space")==context;
        button.Background=pick?active:inactive;button.Foreground=pick?inactive:Brushes.White;
-       System.Windows.Automation.AutomationProperties.SetHelpText(button,pick?"Выбрано":"Показывать в трее");
+       System.Windows.Automation.AutomationProperties.SetHelpText(button,pick?"Вибрано":"Показувати в треї");
     }
  }
  void PaintTray(int q,int c){menuQuota=q;menuSpace=c;if(menu!=null&&menu.IsVisible)SyncMenu();
@@ -299,7 +299,7 @@ sealed partial class DesktopMeter {
        D.Icon next=DigitIcon.Create(value,context),old=icon;tray.Icon=next;icon=next;
        if(old!=null)old.Dispose();painted=value;paintedContext=context;
     }
-    string text="Codex • Лимит "+Percent(q)+" • Контекст "+Percent(c);
+    string text="Codex • Ліміт "+Percent(q)+" • Контекст "+Percent(c);
     if(tray.Text!=text)tray.Text=text;
  }
  void Render(){
@@ -308,28 +308,28 @@ sealed partial class DesktopMeter {
     var b=empty||data.limits==null?null:data.limits.secondary;
     if(b!=null&&b.window_minutes==10080){var tmp=a;a=b;b=tmp;}
     int q=Left(a),c=empty||data.context<=12000?-1:(int)data.Left;
-    Write("Model",empty?"Локальные данные":data.model);
+    Write("Model",empty?"Локальні дані":data.model);
     Write("Amount",empty?"—":N(data.thread.Net));
     Write("Input",empty?"—":N(data.thread.NetInput));Write("Cache",empty?"—":N(data.thread.cached_input_tokens));
     Write("Output",empty?"—":N(data.thread.output_tokens));
     Write("Daily",empty||data.count==0?"—":N(data.today.Net));
     Write("Context",Percent(c));Write("WindowSize",c<0?"—":N(data.last.total_tokens)+" / "+N(data.context));
-    Write("LimitTitle",a==null?"Лимит Codex":"Остаток лимита · "+Span(a));Write("Remaining",Percent(q));
+    Write("LimitTitle",a==null?"Ліміт Codex":"Залишок ліміту · "+Span(a));Write("Remaining",Percent(q));
     Get<FrameworkElement>("LimitFill").Width=348*Math.Max(q,0)/100.0;
     Get<FrameworkElement>("ContextFill").Width=348*Math.Max(c,0)/100.0;
-    string reset=a==null?"Нет данных о лимите":ResetText(a);
-    if(a!=null)reset+=(reset==""?"":"   ·   ")+"Данные "+data.limitTime.ToString("dd.MM HH:mm");
-    Write("Reset",empty?"Откройте Codex и отправьте сообщение. Данные появятся автоматически.":reset);
+    string reset=a==null?"Немає даних про ліміт":ResetText(a);
+    if(a!=null)reset+=(reset==""?"":"   ·   ")+"Дані за "+data.limitTime.ToString("dd.MM HH:mm");
+    Write("Reset",empty?"Відкрийте Codex і надішліть повідомлення. Дані з’являться автоматично.":reset);
     Get<TextBlock>("Secondary").Visibility=b==null?Visibility.Collapsed:Visibility.Visible;
-    if(b!=null)Write("Secondary",Span(b)+"   ·   осталось "+Percent(Left(b))+(ResetText(b)==""?"":"   ·   "+ResetText(b)));
-    Write("Status",data.Missing?"Не найдена папка сессий Codex":data.errors>0?"Часть данных недоступна. Повторите обновление.":empty?"Ожидаю локальные данные Codex":"Запись "+data.latest.ToString("dd.MM HH:mm:ss")+(data.count==0?"":"   ·   Запросов сегодня: "+N(data.count)));
+    if(b!=null)Write("Secondary",Span(b)+"   ·   залишилося "+Percent(Left(b))+(ResetText(b)==""?"":"   ·   "+ResetText(b)));
+    Write("Status",data.Missing?"Папку сеансів Codex не знайдено":data.errors>0?"Частина даних недоступна. Оновіть ще раз.":empty?"Очікую на локальні дані Codex":"Запис "+data.latest.ToString("dd.MM HH:mm:ss")+(data.count==0?"":"   ·   Запитів сьогодні — "+N(data.count)));
     PaintTray(q,c);
  }
  async void Update(bool manual=false){
     if(busy||exiting)return;busy=true;
-    if(manual)Write("Status","Обновляю данные…");
-    var target=data;try{await Task.Run(()=>target.Refresh());if(!exiting&&target==data){Render();if(manual&&!data.Missing&&data.errors==0&&data.latest!=default(DateTime))Write("Status","Проверено в "+DateTime.Now.ToString("HH:mm:ss")+"   ·   Последняя запись "+data.latest.ToString("HH:mm:ss"));}}
-    catch{if(!exiting){PaintTray(-1,-1);Write("Status","Ошибка чтения данных. Нажмите «Обновить».");}}
+    if(manual)Write("Status","Оновлюю дані…");
+    var target=data;try{await Task.Run(()=>target.Refresh());if(!exiting&&target==data){Render();if(manual&&!data.Missing&&data.errors==0&&data.latest!=default(DateTime))Write("Status","Перевірено о "+DateTime.Now.ToString("HH:mm:ss")+"   ·   Останній запис "+data.latest.ToString("HH:mm:ss"));}}
+    catch{if(!exiting){PaintTray(-1,-1);Write("Status","Не вдалося прочитати дані. Натисніть «Дані».");}}
     finally{busy=false;if(target!=data&&!exiting)Update();}
  }
  Window menu;
@@ -344,7 +344,7 @@ sealed partial class DesktopMeter {
         Item<FrameworkElement>(name+"Tick").Visibility=selected?Visibility.Visible:Visibility.Hidden;
         var label=Percent(name=="ModeSpace"?menuSpace:menuQuota);
         Item<TextBlock>(name+"Pct").Text=label;
-        System.Windows.Automation.AutomationProperties.SetHelpText(button,(selected?"Выбрано • ":"")+label);
+        System.Windows.Automation.AutomationProperties.SetHelpText(button,(selected?"Вибрано • ":"")+label);
     }
  }
  void ShowMenu(){
@@ -410,8 +410,8 @@ sealed partial class DesktopMeter {
  void SetSource(string path,bool other){
     alternate=path??"";custom=other;
     data=new Meter(custom?alternate:null);
-    Get<Button>("Profiles").Content=custom?"Профиль 2":"Основной";
-    Write("Amount","—");Write("Model","Чтение…");Write("Remaining","—");
+    Get<Button>("Profiles").Content=custom?"Профіль 2":"Основний";
+    Write("Amount","—");Write("Model","Читаю…");Write("Remaining","—");
     foreach(string field in new[]{"Input","Output","Cache","WindowSize","Context","Daily","Reset","Secondary"})Write(field,"—");
     Get<FrameworkElement>("LimitFill").Width=0;Get<FrameworkElement>("ContextFill").Width=0;
     PaintTray(-1,-1);
@@ -430,7 +430,7 @@ sealed partial class DesktopMeter {
         fromTray=false;
         Get<TextBox>("PathBox").Text=alternate;
         Write("DefaultFolder",Meter.DefaultFolder());
-        Write("ProfileMessage",custom?"Выбран профиль 2":"Выбран основной профиль");
+        Write("ProfileMessage",custom?"Вибрано профіль 2":"Вибрано основний профіль");
         Get<TextBox>("PathBox").Focus();
     }
     if(win.IsVisible)Popup(false);
@@ -439,15 +439,15 @@ sealed partial class DesktopMeter {
     string path=forget?"":Get<TextBox>("PathBox").Text.Trim().Trim('"').TrimEnd('\\','/').Replace('/','\\');
     if(!String.IsNullOrEmpty(path)&&!path.EndsWith(@"\sessions",StringComparison.OrdinalIgnoreCase))path+=@"\sessions";
     if((other||(!String.IsNullOrEmpty(path)&&path!=alternate))&&!Meter.Safe(path,true)){
-       Write("ProfileMessage","Укажите локальную папку sessions или её родительскую папку. Сетевые пути и ссылки не поддерживаются.");return;
+       Write("ProfileMessage","Виберіть локальну папку sessions або папку, що її містить. Мережеві шляхи й посилання не підтримуються.");return;
     }
     if(other&&String.Equals(path,Meter.DefaultFolder(),StringComparison.OrdinalIgnoreCase)){
-        Write("ProfileMessage","Это уже основной профиль. Выберите другую папку sessions.");return;
+        Write("ProfileMessage","Це основний профіль. Виберіть іншу папку sessions.");return;
     }
     try{using(var key=Registry.CurrentUser.CreateSubKey(Prefs)){
         if(path=="")key.DeleteValue("SessionFolder",false);
         else key.SetValue("SessionFolder",(other?"!":"")+path,RegistryValueKind.String);
-    }}catch{Write("ProfileMessage","Не удалось сохранить выбор в профиле Windows.");return;}
+    }}catch{Write("ProfileMessage","Не вдалося зберегти вибір у профілі Windows.");return;}
     SetSource(path,other);EditSource(false);Update(true);
  }
 
@@ -460,13 +460,13 @@ sealed partial class DesktopMeter {
     string repo=box.Text.Trim().TrimEnd('/');
     const string prefix="https://github.com/";
     if(repo.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))repo=repo.Substring(prefix.Length);
-    if(!AllowedRepo(repo)){Write("ProfileMessage","Нужен адрес https://github.com/владелец/проект без параметров. Не вводите секреты.");return;}
+    if(!AllowedRepo(repo)){Write("ProfileMessage","Укажіть адресу https://github.com/owner/repo без параметрів. Не вводьте паролів або ключів.");return;}
     try{
        string url=prefix+repo+"/releases/latest";
        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url){UseShellExecute=true});
        using(var key=Registry.CurrentUser.CreateSubKey(Prefs))key.SetValue("ReleasesRepo",repo);
-       box.Text=repo;Write("ProfileMessage","Ссылка передана браузеру. Перед загрузкой проверьте владельца проекта.");
-    }catch{Write("ProfileMessage","Не удалось открыть страницу или сохранить адрес.");}
+       box.Text=repo;Write("ProfileMessage","Посилання передано браузеру. Перед завантаженням перевірте власника проєкту.");
+    }catch{Write("ProfileMessage","Не вдалося відкрити сторінку або зберегти адресу.");}
  }
 
  void SetupProfiles(){
@@ -481,7 +481,7 @@ sealed partial class DesktopMeter {
     Get<Button>("OtherSource").Click+=(s,e)=>Commit(true,false);
     Get<Button>("Forget").Click+=(s,e)=>Commit(false,true);
     Get<Button>("Browse").Click+=(s,e)=>{
-        using(var f=new F.FolderBrowserDialog{Description="Папка sessions второго профиля Codex",ShowNewFolderButton=false}){
+        using(var f=new F.FolderBrowserDialog{Description="Папка sessions другого профілю Codex",ShowNewFolderButton=false}){
             if(f.ShowDialog()==F.DialogResult.OK)Get<TextBox>("PathBox").Text=f.SelectedPath;
         }
     };
@@ -506,7 +506,7 @@ sealed partial class DesktopMeter {
     timer.Tick+=(s,e)=>Update();timer.Start();
  }
  [STAThread]static int Main(string[] args){
-    bool first;
+    System.Threading.Thread.CurrentThread.CurrentUICulture=CultureInfo.GetCultureInfo("uk-UA");bool first;
     using(var mutex=new System.Threading.Mutex(true,@"Local\MatrixTokenMeter",out first))
     using(var signal=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,@"Local\MatrixTokenMeterShow")){
         if(!first){signal.Set();return 0;}

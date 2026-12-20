@@ -11,31 +11,31 @@
 </Style></Window.Resources>
 <Border CornerRadius="18" Background="#191322" BorderBrush="#76527F" BorderThickness="1" Padding="7">
 <StackPanel>
-<Button Name="Launch" AutomationProperties.Name="Открыть счётчик"><Grid>
+<Button Name="Launch" AutomationProperties.Name="Відкрити лічильник"><Grid>
 <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="49"/><ColumnDefinition Width="19"/></Grid.ColumnDefinitions>
 <Path Data="M1 13 L6 5 L11 10 L17 1" Stroke="#FFA8D8" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-<TextBlock Grid.Column="1" Grid.ColumnSpan="3" Text="Открыть счётчик" VerticalAlignment="Center" FontWeight="SemiBold"/>
+<TextBlock Grid.Column="1" Grid.ColumnSpan="3" Text="Відкрити лічильник" VerticalAlignment="Center" FontWeight="SemiBold"/>
 
 </Grid></Button>
 <Border Height="1" Background="#43334E" Margin="10,5"/>
-<TextBlock Text="ПОКАЗЫВАТЬ В ТРЕЕ" Foreground="#C3ABC9" FontSize="11" FontWeight="SemiBold" Margin="12,4,0,6"/>
-<Button Name="ModeQuota" AutomationProperties.Name="Остаток лимита"><Grid>
+<TextBlock Text="ПОКАЗУВАТИ В ТРЕЇ" Foreground="#C3ABC9" FontSize="11" FontWeight="SemiBold" Margin="12,4,0,6"/>
+<Button Name="ModeQuota" AutomationProperties.Name="Залишок ліміту"><Grid>
 <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="49"/><ColumnDefinition Width="19"/></Grid.ColumnDefinitions>
 <Path Data="M8 1 A7 7 0 1 0 15 8 M8 1 L8 8 L15 8 M11 1.7 Q14 3 14.5 5" Stroke="#FFA8D8" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-<TextBlock Grid.Column="1" Grid.ColumnSpan="1" Text="Остаток лимита" VerticalAlignment="Center" />
+<TextBlock Grid.Column="1" Grid.ColumnSpan="1" Text="Залишок ліміту" VerticalAlignment="Center" />
 <TextBlock Name="ModeQuotaPct" Grid.Column="2" Foreground="#FFB2DE" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold" Margin="0,0,5,0"/><Path Name="ModeQuotaTick" Grid.Column="3" Data="M1 7 L5 11 L13 2" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="#FFB2DE" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
 </Grid></Button>
-<Button Name="ModeSpace" AutomationProperties.Name="Свободный контекст"><Grid>
+<Button Name="ModeSpace" AutomationProperties.Name="Вільний контекст"><Grid>
 <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="49"/><ColumnDefinition Width="19"/></Grid.ColumnDefinitions>
 <Path Data="M8 1 L16 5 L8 9 L0 5 Z M0 9 L8 13 L16 9 M0 13 L8 17 L16 13" Stroke="#CEAEFF" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-<TextBlock Grid.Column="1" Grid.ColumnSpan="1" Text="Свободный контекст" VerticalAlignment="Center" />
+<TextBlock Grid.Column="1" Grid.ColumnSpan="1" Text="Вільний контекст" VerticalAlignment="Center" />
 <TextBlock Name="ModeSpacePct" Grid.Column="2" Foreground="#D5BEFF" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold" Margin="0,0,5,0"/><Path Name="ModeSpaceTick" Grid.Column="3" Data="M1 7 L5 11 L13 2" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="#D5BEFF" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
 </Grid></Button>
 <Border Height="1" Background="#43334E" Margin="10,5"/>
-<Button Name="StopMeter" AutomationProperties.Name="Выход"><Grid>
+<Button Name="StopMeter" AutomationProperties.Name="Вийти"><Grid>
 <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="49"/><ColumnDefinition Width="19"/></Grid.ColumnDefinitions>
 <Path Data="M8 1 L8 8 M3.8 3.5 A7 7 0 1 0 12.2 3.5" Stroke="#FFA3B6" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-<TextBlock Grid.Column="1" Grid.ColumnSpan="3" Text="Выход" VerticalAlignment="Center" Foreground="#FFB9C7"/>
+<TextBlock Grid.Column="1" Grid.ColumnSpan="3" Text="Вийти" VerticalAlignment="Center" Foreground="#FFB9C7"/>
 
 </Grid></Button>
 </StackPanel></Border></Window>

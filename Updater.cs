@@ -11,7 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Reflection;
 
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 static class Upgrade {
     internal const string Repo="Secowl/MatrixTokenMeter", FileName="MatrixTokenMeter.exe";
     internal static readonly Version Current=Assembly.GetExecutingAssembly().GetName().Version;
@@ -23,7 +23,7 @@ static class Upgrade {
         Version v;
         if(tag==null || !System.Text.RegularExpressions.Regex.IsMatch(tag,@"\Av[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}\z")
            || !Version.TryParse(tag.Substring(1)+".0",out v) || "v"+v.ToString(3)!=tag)
-            throw new InvalidDataException("Неверный номер версии.");
+            throw new InvalidDataException("Неправильний номер версії.");
         return v;
     }
     static byte[] Fetch(string url,int limit,CancellationToken cancel){
@@ -31,7 +31,7 @@ static class Upgrade {
             var u=new Uri(url);
             if(u.Scheme!="https" || !u.IsDefaultPort || u.UserInfo!="" ||
                !(u.Host=="api.github.com" || u.Host=="github.com" || u.Host=="release-assets.githubusercontent.com" || u.Host=="objects.githubusercontent.com"))
-                throw new InvalidDataException("Неизвестный адрес загрузки.");
+                throw new InvalidDataException("Невідома адреса завантаження.");
             var req=(HttpWebRequest)WebRequest.Create(u);
             req.UserAgent="MatrixTokenMeter/"+Label;
             req.Timeout=20000; req.ReadWriteTimeout=15000; req.AllowAutoRedirect=false;
@@ -40,20 +40,20 @@ static class Upgrade {
             using(cancel.Register(req.Abort))
             using(var r=(HttpWebResponse)req.GetResponse()){
                 if((int)r.StatusCode>=300 && (int)r.StatusCode<400){url=new Uri(u,r.Headers["Location"]).AbsoluteUri;continue;}
-                if(r.StatusCode!=HttpStatusCode.OK || r.ContentLength>limit)throw new InvalidDataException("Ответ GitHub отклонён.");
+                if(r.StatusCode!=HttpStatusCode.OK || r.ContentLength>limit)throw new InvalidDataException("Відповідь GitHub відхилено.");
                 using(var s=r.GetResponseStream())
                 using(var ms=new MemoryStream()){
                     byte[] buf=new byte[16384];int n;
                     while((n=s.Read(buf,0,buf.Length))>0){
                         cancel.ThrowIfCancellationRequested();
-                        if(ms.Length+n>limit)throw new InvalidDataException("Слишком большой файл.");
+                        if(ms.Length+n>limit)throw new InvalidDataException("Завеликий файл.");
                         ms.Write(buf,0,n);
                     }
                     return ms.ToArray();
                 }
             }
         }
-        throw new InvalidDataException("Слишком много перенаправлений.");
+        throw new InvalidDataException("Забагато переспрямувань.");
     }
     internal static string Hash(byte[] b){
         using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(b)).Replace("-","").ToLowerInvariant();
@@ -66,7 +66,7 @@ static class Upgrade {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var r=new JavaScriptSerializer().Deserialize<Release>(System.Text.Encoding.UTF8.GetString(
             Fetch("https://api.github.com/repos/"+Repo+"/releases/latest",1048576,ct)));
-        if(r==null || r.draft || r.prerelease || r.assets==null)throw new InvalidDataException("Нет стабильного выпуска.");
+        if(r==null || r.draft || r.prerelease || r.assets==null)throw new InvalidDataException("Немає стабільного випуску.");
         Parse(r.tag_name);
         return r;
     }
@@ -75,17 +75,17 @@ static class Upgrade {
         var prefix="https://github.com/"+Repo+"/releases/download/"+r.tag_name+"/";
         string sums=System.Text.Encoding.ASCII.GetString(Fetch(prefix+"SHA256SUMS.txt",1024,ct));
         var b=Fetch(prefix+FileName,16777216,ct);
-        if(b.Length!=asset.size || !Verified(b,asset.digest,sums))throw new InvalidDataException("Ошибка SHA-256. Установка отменена.");
+        if(b.Length!=asset.size || !Verified(b,asset.digest,sums))throw new InvalidDataException("SHA-256 не збігається. Встановлення скасовано.");
         return b;
     }
     static string pending,expected;
     internal static void Stage(byte[] bytes,Version version){
-        if(version<=Current)throw new InvalidDataException("Версия устарела.");
+        if(version<=Current)throw new InvalidDataException("Версія застаріла.");
         var file=Target+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
             using(var stream=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None))stream.Write(bytes,0,bytes.Length);
             var asm=AssemblyName.GetAssemblyName(file);
-            if(asm.Name!="MatrixTokenMeter" || asm.Version!=version)throw new InvalidDataException("Версия EXE не совпала с тегом.");
+            if(asm.Name!="MatrixTokenMeter" || asm.Version!=version)throw new InvalidDataException("Версія EXE не відповідає тегу.");
             expected=Hash(bytes);pending=file;
         }catch{Clean(file);throw;}
     }
@@ -117,16 +117,16 @@ static class Upgrade {
                 if(installed)File.Move(Target,pending);
                 if(moved)File.Move(backup,Target);
                 Launch("--failed");
-            }catch{MessageBox.Show("Не удалось перезапустить приложение. Резервная копия:\n"+(moved?backup:Target),"Matrix Token Meter");}
+            }catch{MessageBox.Show("Не вдалося перезапустити застосунок. Шлях до резервної копії\n"+(moved?backup:Target),"Matrix Token Meter");}
             return 1;
         }finally{Clean(pending);}
     }
     internal static void Started(string[] args,Action<string> status){
-        if(args.Length==1 && args[0]=="--failed")status("Обновление не удалось. Сохранена прежняя версия.");
+        if(args.Length==1 && args[0]=="--failed")status("Оновлення не вдалося. Попередню версію збережено.");
         Guid id;
         if(args.Length==2 && args[0]=="--updated" && Guid.TryParseExact(args[1],"N",out id)){
             try{using(var e=EventWaitHandle.OpenExisting(@"Local\MTM-"+id.ToString("N")))e.Set();
-                status("Установлена версия "+Label);}
+                status("Встановлено версію "+Label);}
             catch(WaitHandleCannotBeOpenedException){}
         }
     }
@@ -136,31 +136,31 @@ sealed partial class DesktopMeter {
     void UpdateStatus(string message){Write("UpdateStatus",message);}
     void SetupUpgrade(){
         Get<Button>("UpgradeNow").Click+=(s,e)=>UpgradeNow();
-        UpdateStatus("Версия "+Upgrade.Label);
+        UpdateStatus("Версія "+Upgrade.Label);
     }
     async void UpgradeNow(){
         var button=Get<Button>("UpgradeNow");
         if(checking!=null){checking.Cancel();return;}
         checking=new CancellationTokenSource(TimeSpan.FromSeconds(90));
         var ct=checking.Token;
-        button.Content="Отмена";fromTray=false;
+        button.Content="Скасувати";fromTray=false;
         try{
-            UpdateStatus("Проверяю GitHub…");
+            UpdateStatus("Перевіряю GitHub…");
             var release=await Task.Run(()=>Upgrade.Latest(ct));ct.ThrowIfCancellationRequested();
             var v=Upgrade.Parse(release.tag_name);
-            if(v<=Upgrade.Current){UpdateStatus("Версия "+Upgrade.Label+" актуальна");return;}
+            if(v<=Upgrade.Current){UpdateStatus("Версія "+Upgrade.Label+" актуальна");return;}
             if(new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)){
-                UpdateStatus("Запустите без прав администратора.");return;
+                UpdateStatus("Запустіть без прав адміністратора.");return;
             }
-            UpdateStatus("Загрузка "+release.tag_name+"…");
+            UpdateStatus("Завантаження "+release.tag_name+"…");
             var bytes=await Task.Run(()=>Upgrade.Download(release,ct));ct.ThrowIfCancellationRequested();
             if(exiting)return;
             Upgrade.Stage(bytes,v);
             Quit();
         }catch(Exception err){
-            UpdateStatus(ct.IsCancellationRequested?"Отменено или истекло время.":err is InvalidDataException?err.Message:
-               err is UnauthorizedAccessException || err is IOException?"Нет доступа к папке EXE. Перенесите в свою папку.":
-               "GitHub недоступен. Повторите позже.");
-        }finally{checking.Dispose();checking=null;button.Content="Обновить приложение";}
+            UpdateStatus(ct.IsCancellationRequested?"Скасовано або час очікування минув.":err is InvalidDataException?err.Message:
+               err is UnauthorizedAccessException || err is IOException?"Немає доступу до папки EXE. Перенесіть файл у власну папку.":
+               "GitHub недоступний. Спробуйте пізніше.");
+        }finally{checking.Dispose();checking=null;button.Content="Оновити застосунок";}
     }
 }
