@@ -2,7 +2,16 @@
 using System.IO;
 using System.Web.Script.Serialization;
 class Checks{
- static int Main(){
+ [STAThread] static int Main(){
+    using(var stream=typeof(Checks).Assembly.GetManifestResourceStream("Window.xaml")){
+        var w=(System.Windows.Window)System.Windows.Markup.XamlReader.Load(stream);
+        var host=w.FindName("SnowHost") as System.Windows.Controls.Grid;
+        var snow=new WinterSnow();
+        if(host==null||snow.IsHitTestVisible||snow.Focusable)return 16;
+        host.Children.Add(snow);
+        w.Close();
+        Console.WriteLine("Passed: winter popup loads and snow ignores input.");
+    }
     if(Upgrade.Parse("v1.10.0")<=Upgrade.Parse("v1.9.9"))return 10;
     foreach(var tag in new[]{"../v1.0.0","v1.2.3-beta","1.0.0","v0.01.2","v1.0.0/evil"}){
         try{Upgrade.Parse(tag);return 11;}catch(InvalidDataException){}

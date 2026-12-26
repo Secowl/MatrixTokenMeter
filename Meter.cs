@@ -520,6 +520,7 @@ sealed partial class DesktopMeter {
 
  DesktopMeter(){
     using(var s=typeof(DesktopMeter).Assembly.GetManifestResourceStream("Window.xaml"))win=(Window)System.Windows.Markup.XamlReader.Load(s);
+    Get<Grid>("SnowHost").Children.Add(new WinterSnow());
     try{context=Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\"+Prefs,"TrayContext",0))==1;}catch{}
     SetupProfiles();SetupUpgrade();SetupLogin();Highlight();
     Get<Button>("Space").Click+=(s,e)=>Mode(true);
@@ -548,3 +549,124 @@ sealed partial class DesktopMeter {
         app.SessionEnding+=(s,e)=>meter.Quit();
         app.Run();wait.Unregister(null);
     } return Upgrade.Finish(); } }
+
+// Non-interactive decoration. Only invalidate the snow layer while the popup is visible.
+sealed class WinterSnow : FrameworkElement {
+    readonly DispatcherTimer tick = new DispatcherTimer(DispatcherPriority.Background);
+    readonly System.Diagnostics.Stopwatch elapsed = new System.Diagnostics.Stopwatch();
+    readonly SolidColorBrush[] ink = new SolidColorBrush[3];
+    readonly Geometry star;
+    readonly ImageSource cap=SnowBank(true), baseSnow=SnowBank(false);
+    RectangleGeometry mask;
+    public WinterSnow(){
+        IsHitTestVisible=false; Focusable=false;
+        var shape=new GeometryGroup{FillRule=FillRule.Nonzero};
+        for(int arm=0;arm<6;arm++){
+            var spoke=Geometry.Parse("M-.72,0 L-.61,-3 L-2.6,-5.5 L-.56,-4.2 L0,-8.6 L.56,-4.2 L2.6,-5.5 L.61,-3 L.72,0 Z").Clone();
+            spoke.Transform=new RotateTransform(arm*60);
+            shape.Children.Add(spoke);
+        }
+        shape.Freeze();star=shape;
+        for(int i=0;i<3;i++){
+            ink[i]=new SolidColorBrush(Color.FromArgb((byte)(99+i*59),196,136,255));
+            ink[i].Freeze();
+        }
+        tick.Interval=TimeSpan.FromMilliseconds(33);
+        tick.Tick+=(s,e)=>InvalidateVisual();
+        IsVisibleChanged+=(s,e)=>Motion();
+        Loaded+=(s,e)=>Motion();
+        Unloaded+=(s,e)=>Stop();
+        SizeChanged+=(s,e)=>{mask=new RectangleGeometry(new Rect(0,16,ActualWidth,Math.Max(0,ActualHeight-16)),27,27);mask.Freeze();InvalidateVisual();};
+    }
+    void Stop(){tick.Stop();elapsed.Stop();}
+    void Motion(){
+        if(IsLoaded && IsVisible && SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast){
+            elapsed.Start();tick.Start();
+        }else Stop();
+    }
+    // Build once at 2x resolution. Smoothly fuse overlapping drifts and light their surface normals.
+    static double Unit(double v){return Math.Min(1,Math.Max(0,v));}
+    static byte Channel(double v){return (byte)Math.Min(255,Math.Max(0,v));}
+    static ImageSource SnowBank(bool top){
+        const int w=816,h=88;
+        var depth=new double[w*h];
+        var pixels=new byte[w*h*4];
+        var rng=new Random(top?31:83);
+        // x, y, horizontal radius, vertical radius, depth
+        double[,] lumps=top?new double[,]{
+            {12,24,9,7,7},{24,19,17,9,9},{46,16,25,12,13},{62,14,24,12,12},
+            {86,18,24,8,9},{113,19,31,6,7},{136,16,21,9,10},{157,17,18,7,8},
+            {186,19,34,6,7},{218,18,21,7,7},{241,16,25,9,10},{271,13,32,12,14},
+            {296,16,23,11,11},{320,18,24,7,8},{350,16,26,9,10},{373,18,20,8,10},
+            {389,20,14,9,8},{398,26,7,8,6},
+            {24,22,10,6,10},{75,20,17,7,12},{144,21,12,7,9},{211,21,13,5,7},
+            {254,20,14,7,12},{286,22,19,7,12},{367,21,15,6,10}
+        }:new double[,]{
+            {18,37,24,10,9},{41,38,23,12,11},{65,40,24,9,9},{99,43,31,7,7},
+            {139,44,31,5,5},{203,47,96,5,4},{278,44,38,6,6},{307,42,25,7,6},
+            {340,39,30,9,9},{366,37,23,11,11},{392,35,20,10,9}
+        };
+        for(int k=0;k<lumps.GetLength(0);k++){
+            double cx=lumps[k,0],cy=lumps[k,1],rx=lumps[k,2],ry=lumps[k,3],rz=lumps[k,4];
+            for(int x=Math.Max(0,(int)(2*(cx-rx-2)));x<Math.Min(w,2*(cx+rx+2));x++){
+                double u=(x*.5-cx)/rx;
+                double rise=.43*Math.Sin(x*.096)+.13*Math.Sin(x*.34)+.11*rng.NextDouble();
+                for(int y=0;y<h;y++){
+                    double v=(y*.5-cy+rise)/ry;
+                    double q=(1-u*u-v*v)*rz*rz;
+                    if(q<=0)continue;
+                    int i=x+y*w;
+                    double a=depth[i],b=Math.Sqrt(q);
+                    double f=Math.Max(0,1-Math.Abs(a-b)/3);
+                    depth[i]=Math.Max(a,b)+.75*f*f;
+                }
+            }
+        }
+        for(int y=0;y<h;y++)for(int x=1;x<w-1;x++){
+            int i=x+y*w,p=i*4;
+            double z=depth[i];
+            if(z<=0){
+                if(top && y>8){
+                    for(int d=1;d<=Math.Min(y,16);d++)if(depth[i-d*w]>0){
+                        pixels[p+3]=(byte)(174*Math.Exp(-d*.18));break;
+                    }
+                }
+                continue;
+            }
+            double dx=depth[i+1]-depth[i-1],dy=depth[y==h-1?i:i+w]-depth[y==0?i:i-w];
+            double light=(.48*dx+.79*dy+.42)/Math.Sqrt(1+dx*dx+dy*dy);
+            double shade=Unit((.90-light)*.82),rim=Math.Exp(-z*.9);
+            double grain=(rng.NextDouble()-.5)*8+(rng.NextDouble()>.987?38:0);
+            double shadow=shade*shade;
+            pixels[p+2]=Channel(255-7*shade-63*shadow+grain+rim*25);
+            pixels[p+1]=Channel(254-84*shade-52*shadow+grain+rim*33);
+            pixels[p]=Channel(255-23*shade-32*shadow+grain+rim*26);
+            pixels[p+3]=255;
+        }
+        var img=System.Windows.Media.Imaging.BitmapSource.Create(w,h,192,192,PixelFormats.Bgra32,null,pixels,w*4);
+        img.Freeze();return img;
+    }
+    protected override void OnRender(DrawingContext dc){
+        if(mask==null || ActualHeight<42 || SystemParameters.HighContrast)return;
+        dc.PushClip(mask);
+        double t=elapsed.Elapsed.TotalSeconds;
+        int count=Math.Max(9,(int)(ActualHeight/16));
+        for(int j=0;j<count;j++){
+            int depth=j%3;
+            double y=(ActualHeight*((.318+j*.618033989)%1)+t*(14+7*depth+j%5))%ActualHeight;
+            double x=ActualWidth*((.045+j*.381966011+j*j*.037)%1)+11*Math.Sin(t*.73+j*2.43);
+            double scale=.52+.21*depth;
+            if(j%5==0){
+                double side=8.5+2.1*Math.Sin(t*.92+j);
+                x=j%2==0?side:ActualWidth-side;
+                scale=.88+.10*depth;
+            }else scale*=.91;
+            var tr=System.Windows.Media.Matrix.Identity;tr.Scale(scale,scale);tr.Rotate(t*(j%2==0?19:-17)+j*41);tr.Translate(x,y);
+            dc.PushTransform(new MatrixTransform(tr));
+            dc.DrawGeometry(ink[j%5==0 ? 1+j%2 : 0],null,star);
+            dc.Pop();
+        }
+        dc.DrawImage(baseSnow,new Rect(0,ActualHeight-44,ActualWidth,44));dc.Pop();
+        dc.DrawImage(cap,new Rect(0,0,ActualWidth,44));
+    }
+}

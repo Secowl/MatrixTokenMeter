@@ -4,6 +4,10 @@ A Windows tray app with optional ChatGPT sign-in for Codex usage limits and a lo
 
 [Download MatrixTokenMeter.exe](https://github.com/Secowl/MatrixTokenMeter/releases/latest/download/MatrixTokenMeter.exe) · [Release notes and checksums](https://github.com/Secowl/MatrixTokenMeter/releases/latest)
 
+## New Year edition (2.1.0)
+
+The popup has pale pink snowdrifts and gently falling violet flakes. Snow pauses when the popup hides. Windows animation preferences and high contrast are respected when the popup opens.
+
 ## Get started
 
 1. Save the EXE in a permanent folder on Windows 10 or 11 with .NET Framework 4.8.
